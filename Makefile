@@ -520,6 +520,14 @@ doom-cache-sweep: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/cache_check $(DOOM_DIR)/doom.
 	  cat $(DOOM_DIR)/sweep_*.txt | grep '^cache' | sort -t: -k1.7n -k2n -k3n ) > docs/reports/doom_cache_sweep.txt
 	cat docs/reports/doom_cache_sweep.txt
 
+# Xilinx's DDR3 controller for the Doom build, from Digilent's configuration
+# (syn/mig_gen.tcl says what it changes): the IP in syn/build/mig/, its
+# out-of-context utilization and its clocks in docs/reports/mig_*.
+.PHONY: mig
+mig:
+	$(VIVADO) -mode batch -nojournal -notrace -log syn/build/mig_gen.log -source syn/mig_gen.tcl
+	cat docs/reports/mig_clocks.txt
+
 .PHONY: doom-host
 doom-host: $(DOOM_DIR)/host_frames.txt
 	@echo "doom-host: $$(grep -c '^frame' $<) frames, demo1's 5026 tics, in $<"

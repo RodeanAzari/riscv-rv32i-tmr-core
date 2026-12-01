@@ -1,0 +1,15 @@
+make mig: mig_ddr's clock and AXI parameters, from mig_ddr.v, mig_ddr_mig.v
+CLKIN_PERIOD         10000
+CLKFBOUT_MULT        13
+DIVCLK_DIVIDE        1
+CLKOUT0_DIVIDE       2
+CLKOUT1_DIVIDE       4
+CLKOUT2_DIVIDE       64
+CLKOUT3_DIVIDE       16
+tCK                  3077
+nCK_PER_CLK          4
+C_S_AXI_DATA_WIDTH   32
+C_S_AXI_ADDR_WIDTH   28
+C_S_AXI_ID_WIDTH     4
+SYSCLK_TYPE          "NO_BUFFER"
+REFCLK_TYPE          "NO_BUFFER"
