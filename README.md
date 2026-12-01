@@ -630,6 +630,7 @@ rows. The per-slice trends (what each feature cost in LUTs and MHz) are in
 | GOPS (INT8) at achieved Fmax | — (Phase H, measured on the board) |
 | **Measured** PE utilization | — (Phase H) |
 | Speedup vs. software matmul, on the board, 100 MHz, INT8, 8×8×8 to 56×56×56, as software calls it (DMA in, job, DMA out) | 1.8× to **72×** against RV32IM software (`mul`); 10× to 447× against RV32I software (shift-add); 7/7 shapes bit-equal, three runs identical ([matbench_board.txt](docs/reports/matbench_board.txt), [measurements.md](docs/measurements.md)) |
+| Tiny LLM (llama2.c stories260K, integer only), on the board, 100 MHz, RV32IM, 63 positions | **53.8 tokens/s** with the matmuls on the array, 22.3 on the core alone (`mul`): **2.41×**; every token and logit CRC equal to the golden model in both runs, three runs identical. Attention stays on the core ([llm_board.txt](docs/reports/llm_board.txt), [measurements.md](docs/measurements.md)) |
 | DSP slices used vs. LUT-fabric MACs, 16×16 array alone, out of context | 128 DSP + 7,681 LUT (two MACs per DSP) vs. 0 DSP + 28,545 LUT (all in fabric); 104.5 / 104.6 MHz ([summary_ooc_array16x16.txt](docs/reports/summary_ooc_array16x16.txt)) |
 | AXI outstanding depth / measured throughput | — |
 | SVA properties proven on AXI interfaces | — |
@@ -805,4 +806,8 @@ register window it asked for), and two more projects can start from
 MIT; see [LICENSE](LICENSE). The submodules keep their own licenses:
 [riscv-tests](sw/riscv-tests), [riscv-formal](tb/formal/riscv-formal),
 [CoreMark](sw/coremark) (run and reporting rules in its README) and
-[DMA-Engine](sw/dma-engine).
+[DMA-Engine](sw/dma-engine). The tiny-LLM demo's weights and tokenizer
+(stories260K) are Andrej Karpathy's
+[tinyllamas](https://huggingface.co/karpathy/tinyllamas) (MIT), fetched at
+build time and not committed; its forward pass follows his
+[llama2.c](https://github.com/karpathy/llama2.c) (MIT).

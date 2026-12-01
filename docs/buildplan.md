@@ -345,7 +345,7 @@ A phase is done when **every** box is checked. No partial credit.
 - [x] **LibreLane run #2** on the full SoC (§6.4) — 2026-11-23, `2e0dfa3`
 - [x] Written comparison of run #1 vs. run #2 — how area, congestion, and timing changed — `docs/asic-comparison.md` §1
 - [x] Written FPGA-vs-ASIC comparison for the same RTL (§6.4) — `docs/asic-comparison.md` §2
-- [ ] Release `soc-v2.0` (fpga-coord §5); P4, P5 and P7 wait on it
+- [x] Release `soc-v2.0` (fpga-coord §5); P4, P5 and P7 wait on it — 2026-11-25, `2a21b54`, evidence `docs/reports/release_soc-v2.0.txt`
 
 ---
 

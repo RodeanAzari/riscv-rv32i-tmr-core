@@ -1,0 +1,156 @@
+# Tiny LLM (sw/llm/llm_app.c, stories260K) on the Arty A7-100T, RV32IM single core, 100 MHz, ARRAY_CDC = 0, 384 KiB RAM; bitstream from make impl M=1 LLM=1 at 6d528b8 (summary_board_m_llm.txt), sw/build/llm/llm.bin loaded with the bootloader after a DTR reset, 2026-11-30. Three runs, byte-identical; run 1 below.
+# Each line: mode, position, next token, CRC-32 of the logits, cycles of llm_forward (100 MHz core clock, UART printing excluded). sw = every matmul on the core (mul); array = the matmuls through sw/lib/gemm.c (DMA in, job, DMA out).
+# Check: scripts/llm_board_check.py docs/reports/llm_board.txt sw/build/llm/llm_vectors.txt 100
+
+llm: stories260K, 5 layers, dim 64, vocab 512, context 64
+llm: sw 0 403 09ca9963 3609822
+llm: sw 1 407 3ff409f0 3688318
+llm: sw 2 261 a0db716a 3732415
+llm: sw 3 378 d29471dd 3779075
+llm: sw 4 432 196c84cc 3777437
+llm: sw 5 383 b3675c2f 3819704
+llm: sw 6 286 05853ba6 3822523
+llm: sw 7 261 0c0207ab 3848437
+llm: sw 8 376 7229748b 3910585
+llm: sw 9 298 b65b08d1 3897638
+llm: sw 10 315 b188d89f 3951010
+llm: sw 11 421 1e526aa8 3977301
+llm: sw 12 395 a980c9d4 4003374
+llm: sw 13 317 573b306d 4015548
+llm: sw 14 426 8358238a 4044295
+llm: sw 15 338 c79043ce 4072389
+llm: sw 16 401 fc74860d 4080231
+llm: sw 17 396 1cf941f5 4109979
+llm: sw 18 267 fa8feac8 4139804
+llm: sw 19 337 bb7c6bce 4145101
+llm: sw 20 410 424cb921 4179180
+llm: sw 21 408 f5e21119 4227972
+llm: sw 22 419 eebd8108 4286165
+llm: sw 23 292 0a7de8df 4286405
+llm: sw 24 411 df619750 4297417
+llm: sw 25 322 59c06bba 4339615
+llm: sw 26 265 66bd0098 4366562
+llm: sw 27 282 e6dbf1c3 4389574
+llm: sw 28 295 744eda28 4400125
+llm: sw 29 433 e5fc923b 4422029
+llm: sw 30 426 d1dff6cd 4444437
+llm: sw 31 385 c5f5fb08 4506767
+llm: sw 32 328 c1e6dc3e 4502041
+llm: sw 33 432 08aaeeb5 4548119
+llm: sw 34 358 0ab3704d 4563060
+llm: sw 35 394 2a3ef240 4586651
+llm: sw 36 261 23949c51 4602963
+llm: sw 37 370 ab0d900f 4635396
+llm: sw 38 432 24471100 4624931
+llm: sw 39 352 b3e2997c 4656664
+llm: sw 40 266 1f8192d5 4689768
+llm: sw 41 268 5cdc6d30 4721997
+llm: sw 42 388 0d8a40cc 4753835
+llm: sw 43 426 1e38de77 4795655
+llm: sw 44 338 cdca12af 4856098
+llm: sw 45 391 ec996909 4834104
+llm: sw 46 266 f74e7cf8 4859909
+llm: sw 47 267 f2d884a4 4888320
+llm: sw 48 337 34dbb999 4898727
+llm: sw 49 335 9154a782 4930434
+llm: sw 50 312 94d711c3 4973598
+llm: sw 51 432 88a0c381 4991454
+llm: sw 52 398 835403be 5033772
+llm: sw 53 312 c9f0446b 5038716
+llm: sw 54 286 e4591c1d 5063451
+llm: sw 55 267 985628bf 5084222
+llm: sw 56 414 b6ac0379 5081460
+llm: sw 57 270 43ceedb2 5113863
+llm: sw 58 333 21c27bad 5154866
+llm: sw 59 415 5dc487fb 5178146
+llm: sw 60 426 bdbcd93f 5210448
+llm: sw 61 338 be739790 5261913
+llm: sw 62 261 456210d1 5252476
+llm: sw text: Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high. She a
+llm: sw total 63 positions 281958291 cycles
+llm: array 0 403 09ca9963 1037809
+llm: array 1 407 3ff409f0 1085119
+llm: array 2 261 a0db716a 1111262
+llm: array 3 378 d29471dd 1139201
+llm: array 4 432 196c84cc 1163769
+llm: array 5 383 b3675c2f 1191640
+llm: array 6 286 05853ba6 1217203
+llm: array 7 261 0c0207ab 1244462
+llm: array 8 376 7229748b 1269755
+llm: array 9 298 b65b08d1 1296166
+llm: array 10 315 b188d89f 1323812
+llm: array 11 421 1e526aa8 1348279
+llm: array 12 395 a980c9d4 1372814
+llm: array 13 317 573b306d 1401400
+llm: array 14 426 8358238a 1428525
+llm: array 15 338 c79043ce 1455755
+llm: array 16 401 fc74860d 1480671
+llm: array 17 396 1cf941f5 1504375
+llm: array 18 267 fa8feac8 1528258
+llm: array 19 337 bb7c6bce 1555356
+llm: array 20 410 424cb921 1580102
+llm: array 21 408 f5e21119 1605861
+llm: array 22 419 eebd8108 1628342
+llm: array 23 292 0a7de8df 1650375
+llm: array 24 411 df619750 1677603
+llm: array 25 322 59c06bba 1699560
+llm: array 26 265 66bd0098 1736482
+llm: array 27 282 e6dbf1c3 1757193
+llm: array 28 295 744eda28 1784634
+llm: array 29 433 e5fc923b 1796082
+llm: array 30 426 d1dff6cd 1823574
+llm: array 31 385 c5f5fb08 1873136
+llm: array 32 328 c1e6dc3e 1893170
+llm: array 33 432 08aaeeb5 1913622
+llm: array 34 358 0ab3704d 1943155
+llm: array 35 394 2a3ef240 1967511
+llm: array 36 261 23949c51 1992853
+llm: array 37 370 ab0d900f 2007330
+llm: array 38 432 24471100 2035751
+llm: array 39 352 b3e2997c 2061908
+llm: array 40 266 1f8192d5 2093274
+llm: array 41 268 5cdc6d30 2091154
+llm: array 42 388 0d8a40cc 2140944
+llm: array 43 426 1e38de77 2156358
+llm: array 44 338 cdca12af 2210950
+llm: array 45 391 ec996909 2228309
+llm: array 46 266 f74e7cf8 2246439
+llm: array 47 267 f2d884a4 2251043
+llm: array 48 337 34dbb999 2283811
+llm: array 49 335 9154a782 2319070
+llm: array 50 312 94d711c3 2349852
+llm: array 51 432 88a0c381 2364634
+llm: array 52 398 835403be 2400334
+llm: array 53 312 c9f0446b 2433114
+llm: array 54 286 e4591c1d 2450073
+llm: array 55 267 985628bf 2464601
+llm: array 56 414 b6ac0379 2485181
+llm: array 57 270 43ceedb2 2487045
+llm: array 58 333 21c27bad 2551954
+llm: array 59 415 5dc487fb 2553432
+llm: array 60 426 bdbcd93f 2567023
+llm: array 61 338 be739790 2654775
+llm: array 62 261 456210d1 2674915
+llm: array text: Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high. She a
+llm: array total 63 positions 117042160 cycles
+llm: done
+
+rv32i bootloader: send a program (scripts/load.py), or r to rerun the last one
+
+# runs 2 and 3: identical to run 1, byte for byte
+# scripts/llm_board_check.py:
+#   positions per run  63 (prompt included; cycles of the 100 MHz core clock, forward pass only)
+#   sw     total 281,958,291 cycles, per position min 3,609,822 max 5,261,913, 22.34 tokens/s
+#   array  total 117,042,160 cycles, per position min 1,037,809 max 2,674,915, 53.83 tokens/s
+#   speedup (array over sw) 2.41x
+#   tokens and logits equal to the golden model: yes
+#
+# Against simulation (soc_llm:test_llm runs llm_sim.bin, LLM_RUN_POS = 3): sw cycles equal at positions 0-2; array cycles 28 more per position in simulation.
+# The images differ in layout (main is shorter with LLM_RUN_POS a constant, so the weight blob and the buffers sit 0x5c lower) and the DMA's bursts depend on address alignment.
+# llm_sim.bin loaded on this board gives simulation's lines exactly:
+#   llm: sw 0 403 09ca9963 3609822
+#   llm: sw 1 407 3ff409f0 3688318
+#   llm: sw 2 261 a0db716a 3732415
+#   llm: array 0 403 09ca9963 1037837
+#   llm: array 1 407 3ff409f0 1085147
+#   llm: array 2 261 a0db716a 1111290

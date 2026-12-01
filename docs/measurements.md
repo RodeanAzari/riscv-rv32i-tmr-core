@@ -168,6 +168,7 @@ trims logic the OOC run keeps.
 | 2026-11-26 | Tiny-LLM build (`make impl M=1 LLM=1`, `summary_board_m_llm.txt`): RV32IM, **384 KiB RAM** (`RAM_WORDS` 98304), the LLM bootloader image; against the 2026-11-10 RV32IM row +295 LUT, +147 FF, +88 BRAM (120 of 135). Route alone left −0.005 ns in the DMA engine's burst arithmetic (`u_axi` `dst_q` → `n_q`, 16 levels, 9 CARRY4), so `syn/impl_arty.tcl` now runs a post-route `phys_opt_design` **only when route leaves setup slack negative** (said in the summary; builds that meet timing are unchanged); after it +0.008 ns, hold +0.016 ns, 0 critical warnings | 13978 | 12628 | 120 | 100 MHz | +0.008 | 100.1 |
 | 2026-11-26 | Default build (`make impl`, `summary_board.txt`) after fpga-coord 0014: the crossbar's slave count a parameter (`EXT_EN` = 0: four, as before) and the `axi_to_axil` fix (AWVALID held once W is taken), which the DMA's and the accelerator's register converters carry; against the 2026-11-10 default row −14 LUT, −2 FF. Worst path the DMA engine's burst arithmetic again (14 levels); hold +0.030 ns; route alone met timing (no `phys_opt_design`); 0 critical warnings | 13187 | 12364 | 32 | 100 MHz | +0.296 | 103.1 |
 | 2026-11-26 | External window (`make impl EXT=1`, `summary_board_ext.txt`, fpga-coord 0014): `EXT_EN` = 1, a fifth crossbar slave and its `axi_to_axil` at 0x2000_2000, a 16-word `axil_regfile` on `ext_*`; against the default row above +436 LUT, +583 FF (512 of them the register file). Worst path inside the systolic array (a PE product into the deskew, 11 levels), a placement shift, not the window; hold +0.034 ns; route alone met timing; 0 critical warnings | 13623 | 12947 | 32 | 100 MHz | +0.075 | 100.8 |
+| 2026-11-30 | Tiny-LLM build again (`make impl M=1 LLM=1`, `summary_board_m_llm.txt`) at soc-v2.1's RTL, for the board run (the 11-26 row predates the `axi_to_axil` fix); against it −3 LUT, −78 FF. Route alone left −0.101 ns, post-route `phys_opt_design` brought it to +0.062 ns; worst path the core's data address (`ex_mem_alu_result`) into RAM port B's write enable, 10 levels, 78% routing; hold +0.024 ns; 0 critical warnings | 13975 | 12550 | 120 | 100 MHz | +0.062 | 100.6 |
 
 At 50 MHz the critical path was the one the OOC flow could not time: a block
 RAM's output (load data) through alignment, the forwarding mux and the branch
@@ -306,6 +307,37 @@ the job cycles match it exactly, the call differs by a few cycles (code layout).
 Against an honest software baseline the accelerator, as software calls it,
 wins 1.8× to 72×; `mul` makes the software matmul 5.8-6.3× faster than
 shift-add. At 8×8×8 the DMA setup nearly cancels the array.
+
+## Tiny LLM on the board (Phase H)
+
+`sw/llm/llm_app.c` on the board ([llm_board.txt](reports/llm_board.txt);
+Arty A7, 100 MHz, RV32IM single core, `ARRAY_CDC` = 0, 384 KiB RAM,
+`make impl M=1 LLM=1` at soc-v2.1's RTL, 2026-11-30): llama2.c's stories260K
+(5 layers, dim 64, vocab 512), integer only, 63 positions from the prompt
+token, run twice, every matmul on the core (`mul`), then every matmul on
+the array through `gemm_run` (DMA in, job, DMA out; one GEMM per matmul,
+M = 1). Cycles of `llm_forward` only, UART printing excluded. **Every
+position's next token and logit CRC-32 equal the golden model's
+(`llm_vectors.txt`) in both runs**; three board runs byte-identical.
+
+| Run | Total cycles (63 positions) | Per position, min / max | Tokens/s at 100 MHz |
+|---|---|---|---|
+| Core alone (RV32IM) | 281,958,291 | 3,609,822 / 5,261,913 | 22.34 |
+| Matmuls on the array | 117,042,160 | 1,037,809 / 2,674,915 | **53.83** |
+| Speedup | | | **2.41×** |
+
+Cost per position grows with position in both runs (attention over the
+KV cache stays on the core): +1.64 M cycles from position 0 to 62 on the
+core and with the array alike, so the array's saving is the weight matmuls,
+a fixed ~2.57 M cycles a position, and attention is what is left. At M = 1
+every matmul is a matrix-vector product, and the DMA moves its weights in
+for each call (the matmul is split into column blocks; `sw/llm/llm.c`).
+
+Against simulation (`soc_llm:test_llm`, 3 positions, image `llm_sim.bin`):
+sw cycles equal; array cycles 28 more per position in simulation. The two
+images differ in layout (the weight blob and buffers sit 0x5c lower in
+`llm_sim.bin`) and the DMA's bursts depend on alignment: `llm_sim.bin` run
+on the board gives simulation's 6 lines exactly.
 
 ## Accelerator PE utilization (Phase H)
 
