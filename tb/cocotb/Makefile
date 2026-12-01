@@ -96,6 +96,9 @@ TESTS ?= riscv_core:test_core,test_riscv_tests \
          dmaeng_regs:test_dmaeng_regs \
          dmaeng:test_dmaeng \
          axi_xbar:test_axi_xbar \
+         dcache:test_dcache \
+         dcache_small:test_dcache \
+         dcache_dm:test_dcache \
          gemm_accel_4x4:test_gemm_accel \
          gemm_accel_4x8:test_gemm_accel \
          gemm_accel:test_gemm_accel \
@@ -275,6 +278,26 @@ ifdef TEST_ONE
   # RAM's region), slave 1 at 0x2000_0000-0x2000_0FFF; the rest DECERR.
   ifeq ($(TOPLEVEL),axi_xbar)
     COMPILE_ARGS        += -GN=3 -GM=2 -GS_BASE=64\'h2000000000000000 -GS_MASK=64\'hFFFFF000F0000000
+  endif
+  # The data cache (Doom finale, step 3): dcache is the SoC's shape (32 KiB,
+  # 2 ways, 64 B lines); _small is 1 KiB, 2 ways, 32 B lines (16 sets) and
+  # _dm 512 B direct-mapped with 16 B lines, which evict on far more
+  # accesses. DCACHE_* tell the test the shape.
+  export DCACHE_BYTES ?= 32768
+  export DCACHE_WAYS  ?= 2
+  export DCACHE_LINE  ?= 64
+  ifeq ($(TOPLEVEL),dcache_small)
+    TOPLEVEL            := dcache
+    COMPILE_ARGS        += -GBYTES=1024 -GWAYS=2 -GLINE=32
+    DCACHE_BYTES        := 1024
+    DCACHE_LINE         := 32
+  endif
+  ifeq ($(TOPLEVEL),dcache_dm)
+    TOPLEVEL            := dcache
+    COMPILE_ARGS        += -GBYTES=512 -GWAYS=1 -GLINE=16
+    DCACHE_BYTES        := 512
+    DCACHE_WAYS         := 1
+    DCACHE_LINE         := 16
   endif
   # aclk_tb: the array clock control driving AMD's MMCME2_ADV model from the
   # Vivado install (Phase H box 4). Icarus, not Verilator (the unisim is

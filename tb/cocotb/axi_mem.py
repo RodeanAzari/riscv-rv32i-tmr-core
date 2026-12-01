@@ -16,6 +16,13 @@ promises (buildplan 6.2, DMA-Engine 14.2):
 Ready and valid timing are random (`stall`, a probability per cycle), so
 the engine is tested against a slave that stalls.
 
+commit_at_b: a write's bytes reach memory only when its B response is
+offered, not as its W beats arrive, the latest AXI allows: a read that does
+not wait for the B of a write to the same address may then return the old
+data, as a real slave (MIG) can. Off by default. b_delay: each B response
+waits a further 0 to b_delay cycles (uniform), so a master's reads can
+overtake its writes by a long way. 0 by default.
+
 Driven and sampled at the falling edge, like axil.py: a handshake happens
 at the next rising edge when VALID and READY are both high here. The
 engine's AXI outputs are all flop outputs, so reading them at the falling
@@ -32,16 +39,19 @@ ERR_DATA = 0xBAD0_BAD0
 
 
 class AxiMem:
-    def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0):
+    def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0, commit_at_b=False, b_delay=0):
         self.dut = dut
         self.mem = mem
         self.rng = rng
         self.nb = data_bytes
         self.stall = stall
+        self.commit_at_b = commit_at_b
+        self.b_delay = b_delay
+        self.cycle = 0
         self.holes = set()       # page numbers: reads and writes fail
         self.read_only = set()   # page numbers: writes fail
         self.reads = deque()     # accepted AR: [addr, beats left]
-        self.writes = deque()    # accepted AW: [addr, beats, beats taken, error]
+        self.writes = deque()    # accepted AW: [addr, beats, beats taken, error, held bytes]
         self.w_early = deque()   # W beats before their AW: (data, strb, last)
         self.b_queue = deque()   # responses owed
         self.r_beat = None       # (data, resp, last) being offered
@@ -100,6 +110,7 @@ class AxiMem:
 
     def step(self):
         d = self.dut
+        self.cycle += 1
         # ---- AR
         arvalid = self.sig("m_arvalid_o")
         ar = (self.sig("m_araddr_o"), self.sig("m_arlen_o"),
@@ -158,7 +169,7 @@ class AxiMem:
 
         if aw_hs:
             self.check_burst("AW", aw[0], aw[1], aw[2], aw[3])
-            self.writes.append([aw[0], aw[1] + 1, 0, False])
+            self.writes.append([aw[0], aw[1] + 1, 0, False, {}])
             self.aw_log.append(aw[0])
             self.stats["aw"] += 1
             while self.w_early:
@@ -171,8 +182,10 @@ class AxiMem:
 
         # ---- B
         bready = self.sig("m_bready_o")
-        if self.b_resp is None and self.b_queue and self.rng.random() >= self.stall:
-            self.b_resp = self.b_queue.popleft()
+        if (self.b_resp is None and self.b_queue and self.b_queue[0][2] <= self.cycle
+                and self.rng.random() >= self.stall):
+            self.b_resp, held, _ = self.b_queue.popleft()
+            self.mem.bytes.update(held)          # commit_at_b: written now
         if self.b_resp is not None:
             d.m_bvalid_i.value = 1
             d.m_bresp_i.value = self.b_resp
@@ -194,12 +207,14 @@ class AxiMem:
         if not self.page_ok(addr, True):
             wr[3] = True
         else:
+            dest = wr[4] if self.commit_at_b else self.mem.bytes
             for i in range(self.nb):
                 if strb >> i & 1:
-                    self.mem.bytes[addr + i] = data >> (8 * i) & 0xFF
+                    dest[addr + i] = data >> (8 * i) & 0xFF
                     self.stats["bytes_written"] += 1
         if wr[2] == wr[1]:
-            self.b_queue.append(SLVERR if wr[3] else OKAY)
+            due = self.cycle + (self.rng.randint(0, self.b_delay) if self.b_delay else 0)
+            self.b_queue.append((SLVERR if wr[3] else OKAY, wr[4], due))
             self.writes.remove(wr)
 
     def idle(self):
