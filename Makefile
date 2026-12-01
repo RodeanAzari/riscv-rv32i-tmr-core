@@ -492,8 +492,9 @@ RV32UI      := $(filter-out $(RV32UI_SKIP), \
 RV32UM      := $(basename $(notdir $(wildcard sw/riscv-tests/isa/rv32um/*.S)))
 
 .PHONY: model-test m-vectors
-model-test: $(MODEL_BUILD)/rv32ui_check $(MODEL_BUILD)/m_check \
+model-test: $(MODEL_BUILD)/rv32ui_check $(MODEL_BUILD)/m_check $(MODEL_BUILD)/bus_check \
             $(RV32UI:%=$(MODEL_BUILD)/rv32ui/%.bin) $(RV32UM:%=$(MODEL_BUILD)/rv32um/%.bin)
+	$(MODEL_BUILD)/bus_check
 	$(MODEL_BUILD)/rv32ui_check $(RV32UI:%=$(MODEL_BUILD)/rv32ui/%.bin)
 	$(MODEL_BUILD)/rv32ui_check -m $(RV32UM:%=$(MODEL_BUILD)/rv32um/%.bin)
 	$(MODEL_BUILD)/m_check $(MODEL_DIR)/m_vectors.txt
@@ -501,6 +502,10 @@ model-test: $(MODEL_BUILD)/rv32ui_check $(MODEL_BUILD)/m_check \
 
 m-vectors:
 	python3 scripts/m_vectors.py $(MODEL_DIR)/m_vectors.txt
+
+$(MODEL_BUILD)/bus_check: $(MODEL_DIR)/bus_check.c $(MODEL_DIR)/rv32i_iss.c $(MODEL_DIR)/rv32i_iss.h
+	@mkdir -p $(@D)
+	cc -std=c11 -O2 -Wall -Wextra -Werror -o $@ $(MODEL_DIR)/bus_check.c $(MODEL_DIR)/rv32i_iss.c
 
 $(MODEL_BUILD)/m_check: $(MODEL_DIR)/m_check.c $(MODEL_DIR)/rv32i_iss.c $(MODEL_DIR)/rv32i_iss.h
 	@mkdir -p $(@D)

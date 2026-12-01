@@ -17,6 +17,8 @@ static uint32_t pc;
 static int      halted;
 static int      m_ext;        /* RV32IM: M encodings execute instead of trapping */
 static uint8_t  mem[RV_MEM_BYTES];
+static rv_bus_rd_t bus_rd;    /* loads and stores outside mem; none by default */
+static rv_bus_wr_t bus_wr;
 
 static int32_t sext(uint32_t v, int bits)
 {
@@ -34,6 +36,8 @@ void rv_reset(uint32_t start_pc)
 }
 
 void rv_set_m(int on) { m_ext = on != 0; }
+
+void rv_set_bus(rv_bus_rd_t rd, rv_bus_wr_t wr) { bus_rd = rd; bus_wr = wr; }
 
 /* MUL MULH MULHSU MULHU DIV DIVU REM REMU, by funct3. */
 static uint32_t muldiv(uint32_t f3, uint32_t a, uint32_t b)
@@ -61,7 +65,7 @@ void rv_mem_clear(void) { memset(mem, 0, sizeof mem); }
 
 void rv_mem_write32(uint32_t addr, uint32_t word)
 {
-    if (addr + 4 > RV_MEM_BYTES || (addr & 3))
+    if (addr >= RV_MEM_BYTES || (addr & 3))
         return;
     for (int i = 0; i < 4; i++)
         mem[addr + i] = (uint8_t)(word >> (8 * i));
@@ -69,7 +73,7 @@ void rv_mem_write32(uint32_t addr, uint32_t word)
 
 uint32_t rv_mem_read32(uint32_t addr)
 {
-    if (addr + 4 > RV_MEM_BYTES || (addr & 3))
+    if (addr >= RV_MEM_BYTES || (addr & 3))
         return 0;
     return (uint32_t)mem[addr] | (uint32_t)mem[addr + 1] << 8
          | (uint32_t)mem[addr + 2] << 16 | (uint32_t)mem[addr + 3] << 24;
@@ -109,7 +113,7 @@ int rv_step(rv_rec_t *r)
 {
     if (halted)
         return RV_STOPPED;
-    if (pc + 4 > RV_MEM_BYTES || (pc & 3))
+    if (pc >= RV_MEM_BYTES || (pc & 3))
         return RV_BAD_ADDR;
 
     uint32_t in = rv_mem_read32(pc);
@@ -179,9 +183,11 @@ int rv_step(rv_rec_t *r)
             return trap(r);
         if (a & (size - 1))
             return trap(r);
-        if (a + size > RV_MEM_BYTES)
+        uint32_t word, sh = (a & 3) * 8;            /* a is aligned to its size */
+        if (a < RV_MEM_BYTES)
+            word = rv_mem_read32(a & ~3u);
+        else if (!bus_rd || bus_rd(a & ~3u, &word))
             return RV_BAD_ADDR;
-        uint32_t word = rv_mem_read32(a & ~3u), sh = (a & 3) * 8;
         uint32_t raw = (size == 4) ? word : (word >> sh) & ((1u << (8 * size)) - 1);
         uint32_t v = (f3 & 4) ? raw : (uint32_t)sext(raw, 8 * (int)size);
         r->mem_addr = a & ~3u;
@@ -197,14 +203,16 @@ int rv_step(rv_rec_t *r)
             return trap(r);
         if (a & (size - 1))
             return trap(r);
-        if (a + size > RV_MEM_BYTES)
+        uint32_t sh = (a & 3) * 8, wmask = ((1u << size) - 1) << (a & 3);
+        if (a < RV_MEM_BYTES) {                     /* a is aligned to its size */
+            for (uint32_t i = 0; i < size; i++)
+                mem[a + i] = (uint8_t)(v2 >> (8 * i));
+        } else if (!bus_wr || bus_wr(a & ~3u, v2 << sh, wmask)) {
             return RV_BAD_ADDR;
-        uint32_t sh = (a & 3) * 8;
+        }
         r->mem_addr = a & ~3u;
-        r->mem_wmask = ((1u << size) - 1) << (a & 3);
+        r->mem_wmask = wmask;
         r->mem_wdata = v2 << sh;
-        for (uint32_t i = 0; i < size; i++)
-            mem[a + i] = (uint8_t)(v2 >> (8 * i));
         break;
     }
 

@@ -60,4 +60,14 @@ uint32_t rv_reg(uint32_t r);
 uint32_t rv_pc(void);
 int      rv_step(rv_rec_t *rec);                     /* returns an rv_status */
 
+/* Loads and stores outside model memory go to a bus when one is set (the
+ * Doom firmware's DDR and I/O registers, sw/doom/doom_iss.c); without one,
+ * the default, they return RV_BAD_ADDR as before. Word-granular: waddr is
+ * word-aligned, a store's bytemask has bit i set for byte lane i and its word
+ * holds the data in its lanes. A nonzero return is RV_BAD_ADDR. Fetches never
+ * use the bus. */
+typedef int (*rv_bus_rd_t)(uint32_t waddr, uint32_t *word);
+typedef int (*rv_bus_wr_t)(uint32_t waddr, uint32_t word, uint32_t bytemask);
+void     rv_set_bus(rv_bus_rd_t rd, rv_bus_wr_t wr); /* NULL, NULL: no bus */
+
 #endif
