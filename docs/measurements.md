@@ -700,3 +700,26 @@ per iteration against simulation's 399,865 (0.003%). Simulation, 2026-11-07, 1 i
 IPC 0.712, **2.501 CoreMark/MHz for one iteration (RV32I 0.963, 2.6×)**; CRCs
 correct; the TMR SoC (`soc_tmr_m:test_coremark`) the same with zero
 mismatches.
+
+## Doom on the ISA model (the finale)
+
+Append-only. Doom's RV32IM firmware (`sw/doom/`, doomgeneric at `e257a09`,
+newlib-nano, GCC 16.1.0) played on the C ISA model (`make doom-iss`;
+`sw/doom/doom_iss.c`): `-timedemo demo1 -vclock`, the shareware WAD 1.9.
+Instructions, not cycles: the model has no timing, so these are the work per
+frame the board's cycles will be measured against. Image = code, read-only
+data and `.data`'s copy, the part meant for block RAM; `.data`, `.bss`, the
+6 MiB zone heap, the stack and the WAD are in DDR (`sw/doom/link.ld`).
+
+| Date | Build | Image | .text | .rodata | .data | .bss | Instructions, whole run | Per frame, mean (max) | Report |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | First run, `-O2` | 406,840 B | 245,916 | 101,208 | 59,712 | 240,152 | 28,869,247,992 | 5,686,415 (6,438,237) | [doom_iss.txt](reports/doom_iss.txt) |
+
+5,065 frames, demo1's 5,026 tics in 215 realtics, as on the host. Per-frame
+figures are frames 1-5064 (frame 0 carries start-up). At `-Os` the image is
+366,720 B (`.text` 205,832), speed not yet measured. 15 of the 5,065 frames
+differ from the host's by 1-5 pixels each, and the frame after each matches
+again: Doom reads past a column's data, across a zone block header (24 bytes
+on RV32, 40 on the 64-bit host), into the next block (frame 752 traced to the
+instruction: `R_DrawColumn`, index 127 of a column 12 bytes from its lump's
+end). The model's frames, not the host's, are the board's reference.

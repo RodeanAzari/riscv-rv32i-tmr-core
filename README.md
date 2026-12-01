@@ -852,9 +852,12 @@ its reports are committed with the RTL that produced them.
   submodule `sw/dma-engine/`), then the M extension, the array on its own
   clock, the tiny LLM on the board, scan insertion and a second ASIC run of
   the whole SoC (Phase H).
-- **Next: Doom.** Once Stage 2 ships, build what the SoC lacks
-  to play Doom on the Arty: DDR3 with a cache, the game data from flash, a VGA
-  framebuffer, with the M extension (now built), measured in frames per second.
+- **In progress: Doom.** Build what the SoC lacks to play Doom on the Arty:
+  DDR3 with a cache, the game data from flash, frames streamed to a PC over
+  the UART, with the M extension (now built), measured in frames per second.
+  So far, Doom's RV32IM firmware plays demo1 on the project's C ISA model
+  (`make doom-iss`): 5.69 M instructions per frame on average, a 407 KB image
+  for block RAM.
 
 ## Used by
 

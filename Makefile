@@ -427,6 +427,9 @@ $(FW_BUILD)/boot_llm_demo_sim.hex: $(FW_BUILD)/boot_llm.hex $(LLM_DIR)/llm_demo_
 #   make doom-host  Doom built natively plays -timedemo demo1 with a clock
 #                   that advances per reading (-vclock), one line per frame
 #                   (sw/doom/dg_host.c): the reference for the SoC's frames
+#   make doom-iss   the RV32IM firmware (sw/doom/dg_soc.c) plays the same run
+#                   on the C ISA model (sw/doom/doom_iss.c); prints its size,
+#                   instruction counts and how its frames compare with the host's
 DOOM_DIR  := $(FW_BUILD)/doom
 DOOM_SRC  := sw/doomgeneric/doomgeneric
 DOOM_WAD_DEB := http://deb.debian.org/debian/pool/non-free/d/doom-wad-shareware/doom-wad-shareware_1.9.fixed-5_all.deb
@@ -446,16 +449,58 @@ $(DOOM_DIR)/doom1.wad:
 	mv $@.tmp $@
 
 # Doom's own sources are compiled as they are, warnings off (-w): 1990s C.
-$(DOOM_DIR)/doom_host: sw/doom/dg_host.c $(DOOM_SRCS)
+$(DOOM_DIR)/doom_host: sw/doom/dg_host.c sw/doom/dg_frame.c sw/doom/dg_frame.h $(DOOM_SRCS)
 	@mkdir -p $(@D)
-	$(CC) -O2 -w $(DOOM_DEFS) -I$(DOOM_SRC) -o $@ $(DOOM_SRCS) sw/doom/dg_host.c -lm
+	$(CC) -O2 -w $(DOOM_DEFS) -I$(DOOM_SRC) -o $@ $(DOOM_SRCS) sw/doom/dg_host.c sw/doom/dg_frame.c -lm
+
+# The firmware: newlib-nano (built for rv32i; Doom's own code uses M), code
+# and read-only data in block RAM, the rest in DDR (sw/doom/link.ld).
+DOOM_FW_SRCS := sw/doom/crt0.S sw/doom/dg_soc.c sw/doom/dg_frame.c sw/doom/syscalls.c
+DOOM_FW_DEPS := $(DOOM_FW_SRCS) sw/doom/dg_frame.h sw/doom/doom_soc.h sw/doom/link.ld sw/lib/soc.h
+DOOM_OPT     ?= -O2
+$(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS)
+	@mkdir -p $(@D)
+	$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 $(DOOM_OPT) -w $(DOOM_DEFS) \
+		-ffunction-sections -fdata-sections -static -nostartfiles --specs=nano.specs \
+		-Tsw/doom/link.ld -Wl,--gc-sections -I$(DOOM_SRC) -Isw/doom -Isw/lib \
+		-o $@ $(DOOM_SRCS) $(DOOM_FW_SRCS) -lm -lnosys -lgcc
+
+$(DOOM_DIR)/doom.bin: $(DOOM_DIR)/doom.elf
+	$(RISCV_PREFIX)objcopy -O binary $< $@
+
+$(DOOM_DIR)/doom_iss: sw/doom/doom_iss.c sw/doom/doom_soc.h sw/lib/soc.h sw/model/rv32i_iss.c sw/model/rv32i_iss.h
+	@mkdir -p $(@D)
+	cc -std=c11 -O2 -Wall -Wextra -Werror -Isw/model -Isw/doom -Isw/lib -o $@ \
+		sw/doom/doom_iss.c sw/model/rv32i_iss.c
+
+# The model's frames are the board's reference. The host's differ in a few
+# frames, by a few pixels each, where Doom reads past a column's data across
+# a zone block's header (24 bytes on RV32, 40 on the host) into the next
+# block (sw/doom/syscalls.c): the report lists those frames, not a failure.
+.PHONY: doom-iss
+doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad $(DOOM_DIR)/host_frames.txt
+	$(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad \
+		2> $(DOOM_DIR)/iss_stats.txt | grep -a -E '^frame|^timed' > $(DOOM_DIR)/iss_frames.txt
+	grep -q '^timed 5026 gametics' $(DOOM_DIR)/iss_frames.txt
+	( echo "make doom-iss, $$(date +%F): Doom's RV32IM firmware ($(DOOM_OPT)) on the C ISA"; \
+	  echo "model, -timedemo demo1 -vclock (sw/doom/dg_soc.c)."; echo; \
+	  $(RISCV_PREFIX)size -A $(DOOM_DIR)/doom.elf | grep -E '^(section|[.](text|rodata|data|bss)) '; \
+	  echo "image (code, read-only data, .data's copy): $$(stat -c %s $(DOOM_DIR)/doom.bin) bytes"; echo; \
+	  cat $(DOOM_DIR)/iss_stats.txt; grep '^timed' $(DOOM_DIR)/iss_frames.txt; echo; \
+	  echo "frames differing from make doom-host's:"; \
+	  diff $(DOOM_DIR)/host_frames.txt $(DOOM_DIR)/iss_frames.txt | grep '^< frame' | cut -d' ' -f3 | tr '\n' ' '; \
+	  echo ) > docs/reports/doom_iss.txt
+	cat docs/reports/doom_iss.txt
 
 .PHONY: doom-host
-doom-host: $(DOOM_DIR)/doom_host $(DOOM_DIR)/doom1.wad
+doom-host: $(DOOM_DIR)/host_frames.txt
+	@echo "doom-host: $$(grep -c '^frame' $<) frames, demo1's 5026 tics, in $<"
+
+$(DOOM_DIR)/host_frames.txt: $(DOOM_DIR)/doom_host $(DOOM_DIR)/doom1.wad
 	cd $(DOOM_DIR) && ./doom_host -iwad doom1.wad -timedemo demo1 -nosound -vclock \
-		2>&1 | grep -a -E '^frame|^timed' > host_frames.txt
-	grep -q '^timed 5026 gametics' $(DOOM_DIR)/host_frames.txt
-	@echo "doom-host: $$(grep -c '^frame' $(DOOM_DIR)/host_frames.txt) frames, demo1's 5026 tics, in $(DOOM_DIR)/host_frames.txt"
+		2>&1 | grep -a -E '^frame|^timed' > host_frames.txt.tmp
+	grep -q '^timed 5026 gametics' $@.tmp
+	mv $@.tmp $@
 
 $(FW_BUILD)/boot_gemm_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/gemmtest.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/gemmtest.bin $@

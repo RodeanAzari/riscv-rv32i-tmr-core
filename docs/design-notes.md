@@ -124,6 +124,15 @@ Only the facts that are not obvious from reading it:
   `test_riscv_tests.py` runs upstream rv32ui with our own env
   (`sw/riscv-tests-env/`); 2 of 42 excluded: `fence_i` (Zifencei) and `ma_data`
   (expects misaligned support; this core traps).
+- **Doom** (`sw/doom/`, `make doom-host`, `make doom-iss`): one platform layer
+  per build (`dg_host.c`, `dg_soc.c`), frame CRC shared (`dg_frame.c`). The
+  firmware's syscalls (`syscalls.c`): UART console, the WAD as the only file
+  (length word then bytes at `WAD_BASE`), heap zeroed as `_sbrk` hands it out
+  so the board's power-up DDR cannot change a frame (Doom reads past column
+  ends, into the next zone block). newlib-nano's printf has no `%f`: the
+  timedemo line prints "( fps)"; fps = 35 × tics / realtics. The model runner
+  (`doom_iss.c`) puts DDR and the I/O registers behind the C model's bus hook
+  (`rv_set_bus`, off by default; `bus_check` in `make model-test`).
 
 
 ## Toolchain

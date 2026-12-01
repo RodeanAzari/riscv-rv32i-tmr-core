@@ -277,6 +277,11 @@ Plan and definition of done (decided 2026-12-01; golden model first):
 - [ ] The RV32IM firmware on the project's C ISA model
       (`sw/model/rv32i_iss.c`) prints the same frames; instruction counts and
       code size measured (code and read-only data in block RAM, the rest in DDR)
+      *2026-12-01 (`make doom-iss`): runs, 5,065 frames, all but 15 equal to
+      the host's; those differ by 1-5 pixels where Doom reads past a column
+      into a zone block header, 24 bytes on RV32 against 40 on the host
+      (measurements.md). Box left for the user: the model's frames become
+      the board's reference.*
 - [ ] DDR3 through MIG on the AXI crossbar, a data cache on the core's data
       port (`MEM_WAIT`), verified in simulation against a memory model, cache
       properties proven
