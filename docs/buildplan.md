@@ -290,11 +290,11 @@ A phase is done when **every** box is checked. No partial credit.
 - [x] Bugs formal found that simulation missed are logged
 
 ### Phase C — UVM environment
-- [ ] Driver, monitor, scoreboard, coverage collector implemented
-- [ ] DPI-C golden model comparing per-instruction architectural state
-- [ ] Constrained-random instruction generation
-- [ ] `docs/coverage-plan.md` written
-- [ ] ≥95% functional coverage achieved
+- [x] Driver, monitor, scoreboard, coverage collector implemented
+- [x] DPI-C golden model comparing per-instruction architectural state
+- [x] Constrained-random instruction generation
+- [x] `docs/coverage-plan.md` written
+- [x] ≥95% functional coverage achieved
 
 ### Phase D — Hardware bring-up
 - [x] Synthesizes and meets timing; Fmax documented
