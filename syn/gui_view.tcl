@@ -1,7 +1,7 @@
 # Open the board design in the Vivado GUI, set up for looking at it.
 #
 #   vivado -mode gui -source syn/gui_view.tcl -tclargs routed [part]
-#   vivado -mode gui -source syn/gui_view.tcl -tclargs rtl <part> [tmr]
+#   vivado -mode gui -source syn/gui_view.tcl -tclargs rtl <part> [tmr] [m]
 #   vivado -mode gui -source syn/gui_view.tcl -tclargs ila <part> <bit> <ltx> <pc>
 #   vivado -mode gui -source syn/gui_view.tcl -tclargs array|pair <part>
 #
@@ -12,7 +12,8 @@
 #   utilization by hierarchy and a vectorless power estimate open as tabs.
 # rtl: the elaborated design: the RTL as adders, muxes, comparators and
 #   registers, before synthesis maps it onto LUTs. Reads rtl/ the way
-#   impl_arty.tcl does; tmr = 1 elaborates the TMR core, as make impl TMR=1.
+#   impl_arty.tcl does; tmr = 1 elaborates the TMR core, as make impl TMR=1,
+#   m = 1 the M extension, as M=1.
 # ila: programs an ILA build on the board and shows a capture as waveforms,
 #   triggered when the instruction at <pc> (hex) enters EX.
 # array: the 16x16 systolic array's routed checkpoint from make synth-array,
@@ -46,7 +47,9 @@ if {$view eq "rtl"} {
     read_xdc [file join $repo constr arty_a7.xdc]
     set tmr [lindex $argv 2]
     if {$tmr eq ""} { set tmr 0 }
-    synth_design -rtl -top arty_a7_top -part $part -generic "TMR=$tmr"
+    set m [lindex $argv 3]
+    if {$m eq ""} { set m 0 }
+    synth_design -rtl -top arty_a7_top -part $part -generic "TMR=$tmr" -generic "M_EXT=$m"
     show_schematic [get_cells u_soc/g_cpu.u_core]
     return
 }
@@ -144,10 +147,11 @@ if {[llength [get_cells -quiet $core/u_core_a]]} {
         $core/u_alu      {255 128   0}  ALU \
         $core/u_branch   {255   0 255}  "branch compare + target" \
         $core/u_regfile  {  0 200 255}  "register file (LUTRAM)" \
+        $core/g_muldiv.u_muldiv {150  80 255}  "multiply/divide (M_EXT builds)" \
         $core            {  0 255   0}  "rest of core: decode, hazards, pipeline regs"]
 }
 lappend modules \
-    u_soc/u_ram      {255 255 255}  "32 KiB RAM (block RAM)" \
+    u_soc/u_ram      {255 255 255}  "RAM (block RAM; 32 KiB, 384 KiB on the LLM build)" \
     u_soc/u_uart_tx  {255   0   0}  "UART transmitter" \
     u_soc/u_uart_rx  {255 144 144}  "UART receiver" \
     u_soc/u_accel    { 64  96 255}  "GEMM accelerator: 16x16 array, A/W/C buffers" \

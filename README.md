@@ -17,8 +17,11 @@ then made fault-tolerant with triple modular redundancy (TMR) and taken through
 an open-source ASIC flow to GDSII. Stage 2 builds an SoC around it: an INT8
 systolic-array accelerator, a descriptor-based DMA and an AXI interconnect.
 **Stage 1 (Phases A–E) is done**: the CPU is verified, running on the
-board, fault-tolerant and taken to GDSII. Stage 2 is under way: the
-systolic-array accelerator (Phase F) is built and verified on its own.
+board, fault-tolerant and taken to GDSII. **Stage 2 (Phases F–H) is done**
+(`soc-v2.0`, `soc-v2.1`): the accelerator, DMA and crossbar run on the board
+under software on the core, the whole SoC went through LibreLane with scan
+chains, and a tiny LLM tells stories on it at 53.8 tokens/s, 2.41× faster
+with the array than on the core alone.
 
 Every number below is transcribed from a report committed in
 [`docs/reports/`](docs/reports/), produced by a `make` target, with its
@@ -26,17 +29,18 @@ measurement conditions stated. Dashes mean not measured yet.
 
 [![Floorplan of the SoC on the FPGA](docs/img/floorplan_board_core.svg)](docs/img/floorplan_board_core.svg)
 
-*The whole SoC as placed and routed on the Artix-7 (Phase G): the GEMM
-accelerator (blue, its 16×16 array on the DSP columns), the DMA engine
-(brown) and the AXI crossbar, bridges and converters (teal), beside the
-single RV32I core (ALU orange, branch unit magenta, register file cyan, the
-rest green), the block-RAM memory (white) and the UART (red), with the
-critical path in yellow. Generated from the routed design by `make
-floorplan`. Click to open it, or download it and open it in a browser to
-zoom in to individual LUTs and flip-flops (16.5 MB). Earlier floorplans: the
-single core from Phase D
+*The whole SoC as placed and routed on the Artix-7, the build the tiny LLM
+runs on (Phase H): the GEMM accelerator (blue, its 16×16 array on the DSP
+columns), the DMA engine (brown) and the AXI crossbar, bridges and
+converters (teal), beside the RV32IM core (ALU orange, branch unit magenta,
+register file cyan, multiply/divide violet, the rest green), 384 KiB of
+block-RAM memory (white) and the UART (red), with the critical path in
+yellow. Generated from the routed design by `make floorplan`. Click to open
+it, or download it and open it in a browser to zoom in to individual LUTs
+and flip-flops (19.6 MB). Earlier floorplans: the single core from Phase D
 [here](docs/img/vivado/phase-d/floorplan_board_core.svg), the fault-tolerant
-TMR core from Phase E [here](docs/img/vivado/phase-e/floorplan_board_core.svg).*
+TMR core from Phase E [here](docs/img/vivado/phase-e/floorplan_board_core.svg),
+the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 
 ## At a glance
 
@@ -516,8 +520,8 @@ board builds above. 10 ns constraint, WNS +0.431 ns, 128 DSP48E1.
 The SoC with the accelerator, DMA engine and AXI crossbar on the bus
 ([`phase-g/`](docs/img/vivado/phase-g/)): the single-core board build of
 2026-11-05 (`make impl` from `f873d7d`, the `soc-v1.0` RTL), 100 MHz, WNS
-+0.288 ns. Its floorplan is the one at the top ([whole
-die](docs/img/vivado/phase-g/floorplan_board.svg)).
++0.288 ns. Its floorplan: [SoC](docs/img/vivado/phase-g/floorplan_board_core.svg),
+[whole die](docs/img/vivado/phase-g/floorplan_board.svg).
 
 | Placed and routed | Elaborated RTL |
 |---|---|
@@ -527,6 +531,22 @@ die](docs/img/vivado/phase-g/floorplan_board.svg)).
 | ![Worst path schematic, SoC](docs/img/vivado/phase-g/worstpathschematic.png) The worst path, in a PE pair of the array: DSP product → lane split → psum add → deskew, 10 levels | ![RTL schematic of the accelerator](docs/img/vivado/phase-g/rtl-accel.png) The accelerator's top level as elaborated logic: registers, sequencer, buffers and the array |
 | ![Timing summary, SoC](docs/img/vivado/phase-g/timing.png) Timing: met at 100 MHz, WNS +0.288 ns, WHS +0.016 ns, 37,907 endpoints | ![Power estimate, SoC](docs/img/vivado/phase-g/power.png) Power: 0.758 W, Vivado's **vectorless estimate**, not a measurement; DSP 18% and block RAM 20% of the dynamic part |
 | ![Utilization by hierarchy, SoC](docs/img/vivado/phase-g/utilization.png) Utilization by module (slice LUTs; the trend tables count LUT cells, 13,204): accelerator 9,642 LUT, 10,951 FF, 24 BRAM, all 131 DSP; DMA 1,046 LUT; crossbar 404; the core 898 | |
+
+### Phase H, the LLM build
+
+The build the tiny LLM runs on ([`phase-h/`](docs/img/vivado/phase-h/)): the
+RV32IM core (its multiply/divide unit violet), 384 KiB of RAM and the
+accelerator on the core clock, built 2026-12-01 (`make impl M=1 LLM=1`, the
+`soc-v2.1` RTL), 100 MHz, WNS +0.062 ns. Its floorplan is the one at the top
+([whole die](docs/img/vivado/phase-h/floorplan_board.svg)).
+
+| Placed and routed | Elaborated RTL |
+|---|---|
+| ![Device view, LLM build](docs/img/vivado/phase-h/device.png) Device view: the RAM (white) now fills the block-RAM columns, 96 of the 135 tiles; the accelerator (blue) as in Phase G | ![RTL schematic of the RV32IM core](docs/img/vivado/phase-h/rtl-core.png) The RV32IM core as elaborated RTL (`make gui VIEW=rtl M=1`): 598 cells |
+| ![The multiply/divide unit on the device](docs/img/vivado/phase-h/devicezoom.png) Zoomed in on the multiply/divide unit's cells (violet) among the core's | ![RTL schematic of the multiply/divide unit](docs/img/vivado/phase-h/rtl-muldiv.png) The multiply/divide unit opened up: operand registers, the four 16×16 partial products (`p_ll`, `p_lh`, `p_hl`, `p_hh`, one DSP48 each) and their sum, and the radix-2 divider |
+| ![Worst path on the device, LLM build](docs/img/vivado/phase-h/worstpathdevice.png) The worst setup path (yellow) on the die: 78% of its 9.5 ns is wiring, the RAM spread over most of the die | ![Worst path schematic, LLM build](docs/img/vivado/phase-h/worstpathschematic.png) The worst path, 10 levels: a forwarded result → the branch comparator (4 CARRY4) → the pipeline hold while a multiply or divide is busy → the RAM's write enable |
+| ![Timing summary, LLM build](docs/img/vivado/phase-h/timing.png) Timing: met at 100 MHz, WNS +0.062 ns (after a post-route `phys_opt_design`), WHS +0.024 ns, 41,681 endpoints | ![Power estimate, LLM build](docs/img/vivado/phase-h/power.png) Power: 0.998 W, Vivado's **vectorless estimate**, not a measurement; block RAM 31% of the dynamic part |
+| ![Utilization by hierarchy, LLM build](docs/img/vivado/phase-h/utilization.png) Utilization by module (slice LUTs): the multiply/divide unit 536 LUT and 4 DSP, the accelerator 9,648 LUT and 131 DSP, 135 of 240 DSP and 120 of 135 block-RAM tiles in all | |
 
 ## As a chip (Sky130)
 
@@ -825,16 +845,14 @@ its reports are committed with the RTL that produced them.
 
 ## Roadmap
 
-- **Stage 2 — the rest of the SoC.** A descriptor-based DMA and an AXI
-  interconnect with formally proven interfaces (Phase G). The DMA's register
+- **Stage 2 — the rest of the SoC: done.** A descriptor-based DMA and an AXI
+  interconnect with formally proven interfaces (Phase G; the DMA's register
   map, descriptor format and golden trace come from my companion project,
-  [DMA-Engine](https://github.com/RodeanAzari/DMA-Engine) (a Linux driver and
-  QEMU device model for the same engine), pinned here as the submodule
-  `sw/dma-engine/`; then the core
-  driving the array on the board, with measured GOPS, PE utilisation and
-  speedup over software matmul, scan insertion, and a second ASIC run of the
-  whole SoC (Phase H).
-- **After everything else: Doom.** Once Stage 2 ships, build what the SoC lacks
+  [DMA-Engine](https://github.com/RodeanAzari/DMA-Engine), pinned here as the
+  submodule `sw/dma-engine/`), then the M extension, the array on its own
+  clock, the tiny LLM on the board, scan insertion and a second ASIC run of
+  the whole SoC (Phase H).
+- **Next: Doom.** Once Stage 2 ships, build what the SoC lacks
   to play Doom on the Arty: DDR3 with a cache, the game data from flash, a VGA
   framebuffer, with the M extension (now built), measured in frames per second.
 

@@ -27,7 +27,7 @@ U = 10                                   # pixels per tile-grid unit
 # TMR=1) by copy, so the three copies and the voter show where they landed.
 CORE = "u_soc/g_cpu.u_core/"
 SOC_REST = [
-    ("u_soc/u_ram/",            "#f0f0f0", "32 KiB RAM (block RAM)"),
+    ("u_soc/u_ram/",            "#f0f0f0", "RAM (block RAM; 32 KiB, 384 KiB on the LLM build)"),
     ("u_soc/u_uart_tx/",        "#ff3030", "UART transmitter"),
     ("u_soc/u_uart_rx/",        "#ff9090", "UART receiver"),
     ("u_soc/u_accel/",          "#4060ff", "GEMM accelerator: 16x16 array, A/W/C buffers"),
@@ -40,6 +40,7 @@ MODULES_CORE = [
     (CORE + "u_alu/",     "#ff8000", "ALU"),
     (CORE + "u_branch/",  "#ff00ff", "branch compare + target"),
     (CORE + "u_regfile/", "#00c8ff", "register file (LUTRAM)"),
+    (CORE + "g_muldiv.u_muldiv/", "#9650ff", "multiply/divide (M_EXT builds)"),
     (CORE,                "#00e000", "rest of core: decode, hazards, pipeline registers"),
 ] + SOC_REST
 MODULES_TMR = [
