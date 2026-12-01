@@ -1,0 +1,44 @@
+# The interactive tiny-LLM demo (sw/llm/llm_demo.c) on the Arty A7-100T, RV32IM single core, 100 MHz, ARRAY_CDC = 0, 384 KiB RAM; bitstream from make impl M=1 LLM=1 (summary_board_m_llm.txt), sw/build/llm/llm_demo.bin loaded with the bootloader after a DTR reset, 2026-11-30.
+# Keys sent: g (greedy), s (random story), r (race: one random story on the core, then on the array), s then a mid-story (array, then the core). Colours stripped: the a story's text was green up to the key, yellow after.
+# tokens/s per engine: positions / forward-pass cycles of that engine, at 100 MHz. Early positions cost less (attention grows with position), so a story's first part runs faster than its average.
+# Check: scripts/llm_demo_check.py docs/reports/llm_demo_board.txt (each story replayed with the golden model from its printed seed)
+
+
+Tiny LLM on a RISC-V SoC: stories260K, 5 layers, dim 64, INT8, integer only
+  g greedy story   s new random story   r race core vs array
+  a matmuls on: array (any time, even mid-story)   + - temperature 0.5
+[greedy]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she saw a big, red ball. She wanted
+to play with it, but it was too high. She a [context full: 64 tokens]
+  array 63 positions, 53.82 tokens/s
+[T 0.5, seed 0cd8edf8]
+Once upon a time, there was a boy named Timmy. Timmy loved to play
+outside with his friends. One day, Timmy's mom gave him a big box
+of machine. Timmy was very excited to play [context full: 64 tokens]
+  array 63 positions, 53.90 tokens/s
+[T 0.5, seed ebd6fb4c]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she went to the park with her
+mommy. They saw a big, red ball behind a big t [context full: 64 tokens]
+  core  63 positions, 22.33 tokens/s
+[T 0.5, seed ebd6fb4c]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she went to the park with her
+mommy. They saw a big, red ball behind a big t [context full: 64 tokens]
+  array 63 positions, 53.85 tokens/s
+  the array: 2.41x faster
+[T 0.5, seed aad461c3]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she was playing outside in her
+room. She was very excited to go insid [context full: 64 tokens]
+  array 29 positions, 70.25 tokens/s
+  core  34 positions, 20.62 tokens/s
+
+# scripts/llm_demo_check.py:
+#   ok   [greedy] 63 positions, context full: array 63 positions, 53.82 tokens/s
+#   ok   [T 0.5, seed 0cd8edf8] 63 positions, context full: array 63 positions, 53.90 tokens/s
+#   ok   [T 0.5, seed ebd6fb4c] 63 positions, context full: core  63 positions, 22.33 tokens/s
+#   ok   [T 0.5, seed ebd6fb4c] 63 positions, context full: array 63 positions, 53.85 tokens/s
+#   ok   [T 0.5, seed aad461c3] 63 positions, context full: array 29 positions, 70.25 tokens/s, core  34 positions, 20.62 tokens/s
+#   5 stories, 1 race(s), all equal to the model

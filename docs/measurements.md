@@ -319,11 +319,14 @@ the array through `gemm_run` (DMA in, job, DMA out; one GEMM per matmul,
 M = 1). Cycles of `llm_forward` only, UART printing excluded. **Every
 position's next token and logit CRC-32 equal the golden model's
 (`llm_vectors.txt`) in both runs**; three board runs byte-identical.
+Re-measured the same day after `llm.c` gained the demo's sampler (the image's
+layout moved): array −882 cycles over the 63 positions, sw unchanged; the
+table is the current image's.
 
 | Run | Total cycles (63 positions) | Per position, min / max | Tokens/s at 100 MHz |
 |---|---|---|---|
 | Core alone (RV32IM) | 281,958,291 | 3,609,822 / 5,261,913 | 22.34 |
-| Matmuls on the array | 117,042,160 | 1,037,809 / 2,674,915 | **53.83** |
+| Matmuls on the array | 117,041,278 | 1,037,795 / 2,674,901 | **53.83** |
 | Speedup | | | **2.41×** |
 
 Cost per position grows with position in both runs (attention over the
@@ -333,11 +336,26 @@ a fixed ~2.57 M cycles a position, and attention is what is left. At M = 1
 every matmul is a matrix-vector product, and the DMA moves its weights in
 for each call (the matmul is split into column blocks; `sw/llm/llm.c`).
 
-Against simulation (`soc_llm:test_llm`, 3 positions, image `llm_sim.bin`):
+Against simulation (`soc_llm:test_llm`, 3 positions, image `llm_sim.bin`,
+both images before the sampler):
 sw cycles equal; array cycles 28 more per position in simulation. The two
 images differ in layout (the weight blob and buffers sit 0x5c lower in
 `llm_sim.bin`) and the DMA's bursts depend on alignment: `llm_sim.bin` run
 on the board gives simulation's 6 lines exactly.
+
+**Interactive demo** (`sw/llm/llm_demo.c`, `llm_demo.bin`, same build;
+[llm_demo_board.txt](reports/llm_demo_board.txt)): stories stream token by
+token; random stories come from an integer sampler (`llm_sample`: weights
+exp(−(max − logit)/T) from the forward pass's own exp table, an xorshift32
+threshold; model first, its draws within 4.5 standard errors of
+softmax(logits/T) at T 0.2-2.0 over 100,000 draws each, the C bit-exact with
+it on a 2,000-vector sweep and a whole story). Five stories on the board,
+greedy, random, a race and a mid-story switch from the array to the core:
+each replayed with the model from its printed seed, all equal
+(`scripts/llm_demo_check.py`). Greedy 53.82 tokens/s; the race 22.33 vs 53.85.
+A story's tokens/s per engine is that engine's positions over its cycles, and
+early positions are cheaper (attention grows): the switched story's array
+part shows 70.25, its core part 20.62.
 
 ## Accelerator PE utilization (Phase H)
 

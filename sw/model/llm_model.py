@@ -89,6 +89,8 @@ EPS_Q32 = round(1e-5 * 2**32)
 LOG2E_Q16 = round(math.log2(math.e) * Q16)
 EXP2_LUT = [round(2**30 * 2 ** (-i / 256)) for i in range(257)]   # Q30
 K_SHIFT, V_SHIFT = 7, 5      # Q16 -> Q9 and Q11
+SWEEP_SAMPLES = 2000         # sample_sweep's vectors (llm_host.c repeats it)
+DEMO_T10, DEMO_SEED = 5, 1   # llm_vectors.txt's sampled story (T = 0.5)
 MAT_ORDER = ("wq", "wk", "wv", "wo", "w1", "w3", "w2")   # blob order per layer
 
 
@@ -163,6 +165,8 @@ def encode(w, text):
 
 def decode(w, prev, tok):
     p = w["vocab"][tok]
+    if len(p) == 6 and p.startswith(b"<0x") and p.endswith(b">"):
+        return bytes([int(p[3:5], 16)])          # a raw byte token, as run.c
     if prev == 1 and p.startswith(b" "):
         p = p[1:]
     return p
@@ -373,6 +377,60 @@ class IntModel:
         return logits
 
 
+def xorshift32(x):
+    """One step of Marsaglia's xorshift32 (13, 17, 5); x nonzero."""
+    x ^= (x << 13) & 0xFFFFFFFF
+    x ^= x >> 17
+    x ^= (x << 5) & 0xFFFFFFFF
+    return x
+
+
+def temp_inv(t10):
+    """1/T in Q8 for a temperature of t10 tenths (1..20)."""
+    assert 1 <= t10 <= 20, t10
+    return (2560 + t10 // 2) // t10
+
+
+def sample(logits, inv_t, state):
+    """Draw the next token from softmax(logits / T), integer only, as the
+    demo firmware does (llm_sample in sw/llm/llm.c). Returns (token, state).
+
+    d_i = (max - logit_i) * inv_t >> 8 (Q16, 1/T in Q8, under 2^44: int64);
+    weight e_i = exp(-d_i), 0 from d_i = 16, so the most likely token weighs
+    2^16 and the sum is at most 2^25. state = xorshift32(state); the
+    threshold (state * sum) >> 32 is uniform in [0, sum); the token is the
+    first whose running sum of weights exceeds it.
+    """
+    lg = np.asarray(logits, dtype=np.int64)
+    d = ((lg.max() - lg) * inv_t) >> 8
+    e = exp_neg(np.minimum(d, 16 << 16))
+    total = int(e.sum())
+    assert total < (1 << 32)
+    state = xorshift32(state)
+    thr = (state * total) >> 32
+    tok = int(np.argmax(np.cumsum(e) > thr))
+    return tok, state
+
+
+def generate_sampled(model, w, n, t10, seed):
+    """Prompt tokens forced, then sample() until n positions or BOS (1), as
+    the demo firmware does. Returns tokens and per-step logits CRCs."""
+    prompt = encode(w, PROMPT)
+    toks, crcs, state, inv_t = [prompt[0]], [], seed, temp_inv(t10)
+    model.reset()
+    for pos in range(n - 1):
+        lg = model.forward(toks[-1], pos)
+        crcs.append(logits_crc(lg))
+        if pos + 1 < len(prompt):
+            toks.append(prompt[pos + 1])
+        else:
+            tok, state = sample(lg, inv_t, state)
+            toks.append(tok)
+            if tok == 1:
+                break
+    return toks, crcs
+
+
 def xorshift64(n, seed=0x9E3779B97F4A7C15):
     """n values of Marsaglia's xorshift64 (13, 7, 17), as llm_host.c makes them."""
     x, out, m = seed, [], (1 << 64) - 1
@@ -396,7 +454,24 @@ def kernel_crcs():
     sig = np.where(h >= 0, (1 << 31) // (Q16 + e), (e << 15) // (Q16 + e))
     xs = xorshift64(100000)
     roots = [math.isqrt(x >> (i % 64)) for i, x in enumerate(xs)]
-    return {"exp_neg": crc(exp_neg(d)), "sigmoid": crc(sig), "isqrt": crc(roots)}
+    return {"exp_neg": crc(exp_neg(d)), "sigmoid": crc(sig), "isqrt": crc(roots),
+            "sample": crc(sample_sweep())}
+
+
+def sample_sweep(n=SWEEP_SAMPLES, vocab=512):
+    """Tokens sample() draws from n synthetic logit vectors the C repeats:
+    vector i is the next `vocab` xorshift64 values, each one's top 32 bits
+    as a signed integer shifted right by i % 12 (spreads from +-2^31, where
+    a 32-bit difference would overflow, down to +-2^20), at temperature 1 + i % 20 tenths,
+    one xorshift32 state carried through from 1."""
+    xs = xorshift64(n * vocab)
+    toks, state = [], 1
+    for i in range(n):
+        v = np.array(xs[i * vocab:(i + 1) * vocab], dtype=object) >> 32
+        v = np.where(v >= 1 << 31, v - (1 << 32), v).astype(np.int64) >> (i % 12)
+        tok, state = sample(v, temp_inv(1 + i % 20), state)
+        toks.append(tok)
+    return toks
 
 
 def logits_crc(logits):
@@ -440,6 +515,41 @@ def check_kernels():
     print("q8 quantization: within half a step at 3 scales")
     qa, amax = quantize_q8(np.zeros(8, np.int64))
     assert amax == 0 and not qa.any()
+    check_sample()
+
+
+def check_sample(draws=100_000):
+    """sample() draws from softmax(logits / T): on fixed logits, each token's
+    frequency over `draws` draws is within 4.5 standard errors of the float
+    probability (plus the exp table's 2^-16), at four temperatures; a token
+    far below the rest (weight 0) is never drawn; ties split evenly."""
+    for t10 in range(1, 21):                     # 1/T itself, to half a Q8 step
+        assert abs(temp_inv(t10) - 2560 / t10) <= 0.5, t10
+    rng = np.random.default_rng(7)
+    lg = np.rint(rng.normal(0, 1.5, 24) * Q16).astype(np.int64)
+    lg[0] = lg.max() - (300 << 16)               # weight exactly 0
+    for t10 in (2, 5, 10, 20):
+        inv_t = temp_inv(t10)
+        z = (lg.max() - lg) / Q16 * inv_t / 256
+        p = np.exp(-z) / np.exp(-z).sum()
+        state, counts = 1, np.zeros(lg.size, np.int64)
+        for _ in range(draws):
+            tok, state = sample(lg, inv_t, state)
+            counts[tok] += 1
+        f = counts / draws
+        tol = 4.5 * np.sqrt(p * (1 - p) / draws) + 2.0 ** -14
+        worst = np.max(np.abs(f - p) / tol)
+        print(f"sample, T = {t10 / 10:.1f}: {draws} draws, worst |freq - p| "
+              f"{worst:.2f} of tolerance")
+        assert (np.abs(f - p) <= tol).all(), (t10, f, p)
+        assert counts[0] == 0, "a zero-weight token was drawn"
+    tie = np.zeros(4, np.int64)
+    state, counts = 1, np.zeros(4, np.int64)
+    for _ in range(40_000):
+        tok, state = sample(tie, temp_inv(10), state)
+        counts[tok] += 1
+    assert np.all(np.abs(counts - 10_000) < 4.5 * np.sqrt(10_000 * 0.75)), counts
+    print(f"sample, four tied logits: {list(counts)} of 40000")
 
 
 def check_model(w, n=MAX_SEQ):
@@ -544,6 +654,9 @@ def export(w, outdir):
     h.append(f"#define LLM_LOG2E_Q16      {LOG2E_Q16}")
     h.append(f"#define LLM_K_SHIFT        {K_SHIFT}")
     h.append(f"#define LLM_V_SHIFT        {V_SHIFT}")
+    h.append(f"#define LLM_DEMO_T10       {DEMO_T10}")
+    h.append(f"#define LLM_DEMO_SEED      {DEMO_SEED}")
+    h.append(f"#define LLM_SWEEP_SAMPLES  {SWEEP_SAMPLES}")
     for i, name in enumerate(MAT_ORDER):
         h.append(f"#define LLM_{name.upper():<14} {i}")
     h.append(f"#define LLM_N_MATS         {len(MAT_ORDER)}")
@@ -563,6 +676,9 @@ def export(w, outdir):
     toks, crcs = generate(model, w, MAX_SEQ)
     lines = [f"# {PROMPT!r}, greedy, {MAX_SEQ} positions: pos token logits_crc32"]
     lines += [f"{i} {toks[i + 1]} {crcs[i]:08x}" for i in range(len(crcs))]
+    stoks, scrcs = generate_sampled(model, w, MAX_SEQ, DEMO_T10, DEMO_SEED)
+    lines += [f"sample {DEMO_T10} {DEMO_SEED} {i} {stoks[i + 1]} {scrcs[i]:08x}"
+              for i in range(len(scrcs))]
     lines += [f"kernel {k} {v:08x}" for k, v in kernel_crcs().items()]
     (outdir / "llm_vectors.txt").write_text("\n".join(lines) + "\n")
     print(f"wrote {outdir}/llm_blob.bin ({len(blob)} bytes), llm_blob.h, llm_vectors.txt")

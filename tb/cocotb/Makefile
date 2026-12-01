@@ -125,6 +125,7 @@ TESTS ?= riscv_core:test_core,test_riscv_tests \
          soc_m:test_coremark \
          soc_tmr_m:test_coremark \
          soc_llm:test_llm \
+         soc_llm:test_llm_demo \
          soc_ext:test_ext
 
 # The SoC runs a firmware simulation image from sw/build/, built by `make fw`
@@ -184,11 +185,11 @@ ifdef TEST_ONE
     COMPILE_ARGS        += -GTMR=1
   endif
   ifeq ($(TOPLEVEL),soc)
-    SOC_IMAGE           := $(if $(filter test_coremark,$(MODULE)),coremark$(M_SUFFIX)_sim,$(if $(filter test_boot,$(MODULE)),boot,$(if $(filter test_demo,$(MODULE)),boot_demo_sim,$(if $(filter test_dma,$(MODULE)),boot_dma_sim,$(if $(filter test_gemm,$(MODULE)),boot_gemm_sim,$(if $(filter test_llm,$(MODULE)),boot_llm_sim,$(if $(filter test_ext,$(MODULE)),boot_ext_sim,hello_sim)))))))
+    SOC_IMAGE           := $(if $(filter test_coremark,$(MODULE)),coremark$(M_SUFFIX)_sim,$(if $(filter test_boot,$(MODULE)),boot,$(if $(filter test_demo,$(MODULE)),boot_demo_sim,$(if $(filter test_dma,$(MODULE)),boot_dma_sim,$(if $(filter test_gemm,$(MODULE)),boot_gemm_sim,$(if $(filter test_llm,$(MODULE)),boot_llm_sim,$(if $(filter test_llm_demo,$(MODULE)),boot_llm_demo_sim,$(if $(filter test_ext,$(MODULE)),boot_ext_sim,hello_sim))))))))
     BUILD_TAG           := soc_$(SOC_IMAGE)$(TMR_SUFFIX)$(if $(filter coremark%,$(SOC_IMAGE)),,$(M_SUFFIX))$(CDC_SUFFIX)
     # The demo, DMA and GEMM tests run the UART at CLK/16: their output is
     # thousands of characters.
-    ifneq ($(filter test_demo test_dma test_gemm test_llm test_ext,$(MODULE)),)
+    ifneq ($(filter test_demo test_dma test_gemm test_llm test_llm_demo test_ext,$(MODULE)),)
       COMPILE_ARGS      += -GBAUD=3125000
     endif
     ifeq ($(MODULE),test_demo)
@@ -301,12 +302,13 @@ else
 # SHARD=1..4 runs one part of TESTS, so CI can run the four in parallel
 # jobs (one job ran 2-4 h against GitHub's 6 h limit). Split by measured
 # wall time per entry in CI, Verilator build included (run 46034758950,
-# 2026-11-27): about 50, 50, 45 and 42 min. Shard 3 is everything not in
+# 2026-11-27): about 50, 50, 45 and 42 min; soc_llm:test_llm_demo (2026-11-30,
+# ~25 min locally) joined shard 4, the lightest. Shard 3 is everything not in
 # 1, 2 or 4, so a new entry is never left out of CI.
 SHARD_1 := soc_cdc:test_demo
 SHARD_2 := soc:test_demo soc_llm:test_llm soc_cdc:test_boot soc_cdc:test_coremark
 SHARD_4 := soc_tmr:test_demo soc_tmr:test_boot soc_tmr_cdc:test_gemm soc:test_boot \
-           soc_cdc:test_gemm
+           soc_cdc:test_gemm soc_llm:test_llm_demo
 SHARD_3 := $(filter-out $(SHARD_1) $(SHARD_2) $(SHARD_4),$(TESTS))
 ifneq ($(filter-out $(TESTS),$(SHARD_1) $(SHARD_2) $(SHARD_4)),)
   $(error SHARD_1/2/4 name entries not in TESTS: $(filter-out $(TESTS),$(SHARD_1) $(SHARD_2) $(SHARD_4)))

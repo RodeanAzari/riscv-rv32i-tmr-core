@@ -56,7 +56,7 @@ TMR core from Phase E [here](docs/img/vivado/phase-e/floorplan_board_core.svg).*
 | **Bugs formal caught that simulation missed** | **2**, both of which would have broken the ASIC (below) |
 | **UVM** | **205/205** functional coverage bins (100%); ~45,000 retirements per run compared with a C golden model, 0 mismatches |
 | **Simulation** | 320/320 cocotb tests, including the official `riscv-tests` suite (40/42; the 2 exclusions are explained) |
-| **Interactive** | A serial bootloader: programs load over the UART in a fraction of a second, no FPGA rebuild; seven interactive demos, one of them injecting faults into the running TMR core |
+| **Interactive** | A serial bootloader: programs load over the UART in a fraction of a second, no FPGA rebuild; seven interactive demos, one of them injecting faults into the running TMR core, and a tiny LLM telling stories on the core and the array |
 | **CI** | Lint, simulation and formal on every push |
 
 ## Status
@@ -422,6 +422,44 @@ the board. Board results, from
 | **Tower of Hanoi** | Animated, adjustable speed | 2ⁿ − 1 moves |
 | **Prime sieve** | Up to 163,840, then tests any number you type | π(10⁵) = 9592; the full sieve in 16.0 ms |
 | **TMR fault injection** | The sieve again and again until a key, a random bit of one copy's pc flipped 1,887 times a pass, the totals on screen and the LEDs (TMR build) | 133 passes: same 14,999 primes and 3,354,864 cycles every pass, all 250,971 flips detected ([`tmr_inject_board.txt`](docs/reports/tmr_inject_board.txt)) |
+
+### A tiny LLM, telling stories
+
+llama2.c's stories260K (260K parameters, INT8, integer only) on the
+LLM build: the core runs the transformer, the systolic array the matrix
+products. A program of its own, since it needs 384 KiB of RAM:
+
+```
+make impl M=1 LLM=1 && make prog
+make llm
+scripts/load.py sw/build/llm/llm_demo.bin --term
+```
+
+`g` tells the greedy story, `s` a new random one (sampled at temperature T,
+`+`/`-`; the seed is printed, so the golden model can replay it), `r` races
+one story on the core alone against the same story on the array, and `a`
+moves the matrix products between the two at any time, mid-story too. The
+text is coloured by which one computed it; the words do not change, only
+the speed. On the board ([`llm_demo_board.txt`](docs/reports/llm_demo_board.txt),
+every story replayed with the golden model from its seed, all equal):
+
+```
+[T 0.5, seed ebd6fb4c]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she went to the park with her
+mommy. They saw a big, red ball behind a big t [context full: 64 tokens]
+  core  63 positions, 22.33 tokens/s
+[T 0.5, seed ebd6fb4c]
+Once upon a time, there was a little girl named Lily. She loved to
+play outside in the park. One day, she went to the park with her
+mommy. They saw a big, red ball behind a big t [context full: 64 tokens]
+  array 63 positions, 53.85 tokens/s
+  the array: 2.41x faster
+```
+
+Stories stop at the 64-token context the firmware keeps. Attention stays on
+the core, so the speedup is the matrix products' share, not the array's
+peak (measurements.md, "Tiny LLM on the board").
 
 ## In Vivado
 

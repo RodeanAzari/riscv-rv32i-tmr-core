@@ -385,7 +385,8 @@ llm-host: $(LLM_DIR)/llm_host
 	grep -v '^#' $(LLM_DIR)/llm_vectors.txt | diff - $(LLM_DIR)/llm_host.txt
 	@echo "llm-host: bit-exact with the golden model"
 
-llm: $(LLM_DIR)/llm.bin $(FW_BUILD)/boot_llm.hex $(FW_BUILD)/boot_llm_sim.hex
+llm: $(LLM_DIR)/llm.bin $(FW_BUILD)/boot_llm.hex $(FW_BUILD)/boot_llm_sim.hex \
+     $(LLM_DIR)/llm_demo.bin $(FW_BUILD)/boot_llm_demo_sim.hex
 
 $(LLM_DIR)/llm.elf: $(LLM_DEPS)
 	$(RISCV_PREFIX)gcc $(LLM_CFLAGS) -o $@ $(LLM_SRCS) -lgcc
@@ -393,6 +394,16 @@ $(LLM_DIR)/llm.elf: $(LLM_DEPS)
 # For simulation (tb/cocotb/test_llm.py): three positions per run.
 $(LLM_DIR)/llm_sim.elf: $(LLM_DEPS)
 	$(RISCV_PREFIX)gcc $(LLM_CFLAGS) -DLLM_RUN_POS=3 -o $@ $(LLM_SRCS) -lgcc
+
+# The interactive demo (sw/llm/llm_demo.c, for the same LLM build): the same
+# sources with its own main in place of llm_app.c's. Its simulation image
+# (tb/cocotb/test_llm_demo.py) tells six-position stories.
+LLM_DEMO_SRCS := $(filter-out sw/llm/llm_app.c,$(LLM_SRCS)) sw/llm/llm_demo.c
+$(LLM_DIR)/llm_demo.elf: $(LLM_DEPS) sw/llm/llm_demo.c
+	$(RISCV_PREFIX)gcc $(LLM_CFLAGS) -o $@ $(LLM_DEMO_SRCS) -lgcc
+
+$(LLM_DIR)/llm_demo_sim.elf: $(LLM_DEPS) sw/llm/llm_demo.c
+	$(RISCV_PREFIX)gcc $(LLM_CFLAGS) -DLLM_DEMO_POS=6 -o $@ $(LLM_DEMO_SRCS) -lgcc
 
 $(LLM_DIR)/%.bin: $(LLM_DIR)/%.elf
 	$(RISCV_PREFIX)objcopy -O binary $< $@
@@ -404,6 +415,9 @@ $(FW_BUILD)/boot_llm.elf: sw/boot/boot.c sw/boot/crt0.S sw/boot/link.ld sw/lib/s
 
 $(FW_BUILD)/boot_llm_sim.hex: $(FW_BUILD)/boot_llm.hex $(LLM_DIR)/llm_sim.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot_llm.bin $(LLM_DIR)/llm_sim.bin $@
+
+$(FW_BUILD)/boot_llm_demo_sim.hex: $(FW_BUILD)/boot_llm.hex $(LLM_DIR)/llm_demo_sim.bin scripts/mkimage.py
+	python3 scripts/mkimage.py $(FW_BUILD)/boot_llm.bin $(LLM_DIR)/llm_demo_sim.bin $@
 
 # For simulation (tb/cocotb/test_gemm.py): the bootloader with gemmtest saved.
 $(FW_BUILD)/boot_gemm_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/gemmtest.bin scripts/mkimage.py

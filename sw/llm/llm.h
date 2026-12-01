@@ -36,6 +36,13 @@ void llm_forward(uint32_t tok, uint32_t pos, int32_t *logits);
 /* The first index of the largest logit. */
 uint32_t llm_argmax(const int32_t *logits);
 
+/* 1/T in Q8 for a temperature of t10 tenths (1..20). */
+uint32_t llm_temp_inv(uint32_t t10);
+
+/* The next token drawn from softmax(logits / T), 1/T = inv_t (Q8), with the
+ * xorshift32 *state (nonzero, advanced once): sample() in llm_model.py. */
+uint32_t llm_sample(const int32_t *logits, uint32_t inv_t, uint32_t *state);
+
 /* Token `tok`'s text and its length, following token `prev` (a leading
  * space is dropped after BOS, as llama2.c does). */
 const char *llm_piece(uint32_t prev, uint32_t tok, uint32_t *len);

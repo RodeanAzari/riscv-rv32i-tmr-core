@@ -223,6 +223,35 @@ uint32_t llm_argmax(const int32_t *logits)
     return best;
 }
 
+uint32_t llm_temp_inv(uint32_t t10)
+{
+    return (2560u + t10 / 2) / t10;
+}
+
+uint32_t llm_sample(const int32_t *logits, uint32_t inv_t, uint32_t *state)
+{
+    static int32_t e[LLM_VOCAB];
+    int32_t mx = logits[llm_argmax(logits)];
+    uint32_t total = 0, cum = 0, x = *state;
+
+    for (uint32_t i = 0; i < LLM_VOCAB; i++) {
+        int64_t d = (((int64_t)mx - logits[i]) * inv_t) >> 8;
+        e[i] = exp_neg(d > (16 << 16) ? 16 << 16 : (int32_t)d);
+        total += (uint32_t)e[i];
+    }
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *state = x;
+    uint32_t thr = (uint32_t)(((uint64_t)x * total) >> 32);
+    for (uint32_t i = 0; i < LLM_VOCAB; i++) {
+        cum += (uint32_t)e[i];
+        if (cum > thr)
+            return i;
+    }
+    return LLM_VOCAB - 1;            /* not reached: thr < total */
+}
+
 const char *llm_piece(uint32_t prev, uint32_t tok, uint32_t *len)
 {
     const uint16_t *offs = BLOB(uint16_t, LLM_OFF_VOCAB_OFFS);
