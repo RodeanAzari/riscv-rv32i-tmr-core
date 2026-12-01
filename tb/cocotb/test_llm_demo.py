@@ -4,8 +4,9 @@ LLM build's 384 KiB RAM, RV32IM core, the accelerator on the core clock
 
 The RAM starts with the LLM build's bootloader and the demo's simulation
 image saved (sw/build/boot_llm_demo_sim.hex, six-position stories), reached
-with r. The test presses s for a random story, which starts on the array,
-then a while the story is being told, as a person at the board would.
+with r. The test turns the temperature up to 2.0 (+ fifteen times from
+the default 0.5), presses s for a random story, which starts on the
+array, then a while the story is being told, as a person at the board would.
 
 What matters and why:
   - the streamed text equals the golden model's story for the seed and
@@ -34,6 +35,7 @@ sys.path.insert(0, str(REPO / "sw" / "model"))
 import llm_model  # noqa: E402
 
 DEMO_POS = 6                 # llm_demo_sim.elf's LLM_DEMO_POS (Makefile)
+T10 = 20                     # the test's temperature, 2.0: the most seed-dependent
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -65,6 +67,10 @@ async def test_llm_demo(dut):
     await expect("or r to rerun the last one\r\n", 200_000)
     await send("r")
     await expect("+ - temperature", 40_000_000)    # r re-checks the image's CRC first
+    for _ in range(T10 - llm_model.DEMO_T10):
+        mark = len(out)
+        await send("+")
+        await expect("+ - temperature", 2_000_000, mark)
     start = len(out)
     await send("s")
     await expect("upon", 10_000_000, start)
@@ -76,8 +82,8 @@ async def test_llm_demo(dut):
     assert "FAIL" not in text, text
 
     seed = int(re.search(r"seed ([0-9a-f]{8})\]", text).group(1), 16)
-    t10 = llm_model.DEMO_T10
-    assert f"[T {t10 // 10}.{t10 % 10}, seed" in text, "not the default temperature"
+    t10 = T10
+    assert f"[T {t10 // 10}.{t10 % 10}, seed" in text, "the temperature + set"
     # the colour switches once, green (array) to yellow (core)
     head = text.index("]\r\n") + 3
     body = text[head:text.index("\x1b[0m", head)]    # up to the plain-text end
@@ -86,7 +92,16 @@ async def test_llm_demo(dut):
     story = ANSI.sub("", body)                       # six positions: shorter than a line
 
     w = llm_model.load(REPO / "sw" / "build" / "llm")
-    toks, _ = llm_model.generate_sampled(llm_model.IntModel(w), w, DEMO_POS + 1, t10, seed)
+    model = llm_model.IntModel(w)
+    toks, _ = llm_model.generate_sampled(model, w, DEMO_POS + 1, t10, seed)
+    # not vacuous: greedy decoding, or the sampler from another seed, would
+    # tell another story. The other seed differs in its top bit: xorshift32
+    # moves a low bit only into low bits in one step, and the threshold is
+    # the top bits, so seed ^ 1 draws the same first tokens. At T = 0.5 two
+    # sampled tokens often agree across seeds anyway; at 2.0 they do not.
+    greedy, _ = llm_model.generate(model, w, DEMO_POS + 1)
+    other, _ = llm_model.generate_sampled(model, w, DEMO_POS + 1, t10, seed ^ 0x80000000)
+    assert greedy != toks and other != toks, "the check cannot see sampling or the seed"
     full = toks[-1] != 1             # no BOS drawn: the story ran to the limit
     if not full:
         toks = toks[:-1]
