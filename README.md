@@ -70,7 +70,7 @@ TMR core from Phase E [here](docs/img/vivado/phase-e/floorplan_board_core.svg).*
 | | E — TMR + fault injection, ASIC run #1 | **Done** |
 | **2 — SoC** | F — Systolic array | **Done** (on its own; joined to the core in H) |
 | | G — DMA + AXI interconnect | **Done**, released as `soc-v1.0`: the DMA engine replays DMA-Engine's golden trace and runs on the SoC under software, through an AXI4 crossbar whose §6.2 properties are proven; software on the core runs GEMM jobs on the accelerator (the DMA fills its buffers) |
-| | H — Integration + DFT, ASIC run #2 | **In progress**: the M extension, the array clock domain and ASIC run #2 (the SoC on Sky130, timing met at all 9 corners), the SoC's scan chains (98.96% stuck-at coverage) and the two written comparisons are done |
+| | H — Integration + DFT, ASIC run #2 | **Done**, released as `soc-v2.0` and `soc-v2.1`: the M extension, the array on its own clock (changed at runtime by the core), ASIC run #2 (the SoC on Sky130, timing met at all 9 corners), the SoC's scan chains (98.96% stuck-at coverage), the two written comparisons, and a tiny LLM on the board at 53.8 tokens/s, 2.41× with the array |
 
 Full scope and each phase's definition of done: [docs/buildplan.md](docs/buildplan.md).
 Trend tables and verification detail: [docs/measurements.md](docs/measurements.md); implementation notes and decisions: [docs/design-notes.md](docs/design-notes.md).
