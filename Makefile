@@ -419,7 +419,44 @@ $(FW_BUILD)/boot_llm_sim.hex: $(FW_BUILD)/boot_llm.hex $(LLM_DIR)/llm_sim.bin sc
 $(FW_BUILD)/boot_llm_demo_sim.hex: $(FW_BUILD)/boot_llm.hex $(LLM_DIR)/llm_demo_sim.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot_llm.bin $(LLM_DIR)/llm_demo_sim.bin $@
 
-# For simulation (tb/cocotb/test_gemm.py): the bootloader with gemmtest saved.
+# The Doom finale (docs/buildplan.md section 7): doomgeneric (GPL-2.0,
+# submodule sw/doomgeneric) with this repo's platform layer in sw/doom/.
+# The shareware DOOM1.WAD (freely distributable, not committed) comes from
+# Debian's doom-wad-shareware package and is checked by MD5 against the
+# known shareware 1.9 value.
+#   make doom-host  Doom built natively plays -timedemo demo1 with a clock
+#                   that advances per reading (-vclock), one line per frame
+#                   (sw/doom/dg_host.c): the reference for the SoC's frames
+DOOM_DIR  := $(FW_BUILD)/doom
+DOOM_SRC  := sw/doomgeneric/doomgeneric
+DOOM_WAD_DEB := http://deb.debian.org/debian/pool/non-free/d/doom-wad-shareware/doom-wad-shareware_1.9.fixed-5_all.deb
+DOOM_WAD_MD5 := f0cefca49926d00903cf57551d901abe
+# doomgeneric's own list of Doom's sources, without its X11 platform file
+DOOM_SRCS := $(addprefix $(DOOM_SRC)/,$(patsubst %.o,%.c,$(filter-out doomgeneric_xlib.o, \
+             $(shell sed -n 's/^SRC_DOOM = //p' $(DOOM_SRC)/Makefile))))
+# An 8-bit, palette-indexed 320x200 screen, the size Doom draws: no scaling.
+DOOM_DEFS := -DCMAP256 -DDOOMGENERIC_RESX=320 -DDOOMGENERIC_RESY=200 -DNORMALUNIX -D_DEFAULT_SOURCE
+
+$(DOOM_DIR)/doom1.wad:
+	@mkdir -p $(DOOM_DIR)/wad
+	curl -fsSL -o $(DOOM_DIR)/wad/wad.deb $(DOOM_WAD_DEB)
+	cd $(DOOM_DIR)/wad && ar x wad.deb && tar xf data.tar.*
+	cp $(DOOM_DIR)/wad/usr/share/games/doom/doom1.wad $@.tmp
+	echo "$(DOOM_WAD_MD5)  $@.tmp" | md5sum -c --quiet
+	mv $@.tmp $@
+
+# Doom's own sources are compiled as they are, warnings off (-w): 1990s C.
+$(DOOM_DIR)/doom_host: sw/doom/dg_host.c $(DOOM_SRCS)
+	@mkdir -p $(@D)
+	$(CC) -O2 -w $(DOOM_DEFS) -I$(DOOM_SRC) -o $@ $(DOOM_SRCS) sw/doom/dg_host.c -lm
+
+.PHONY: doom-host
+doom-host: $(DOOM_DIR)/doom_host $(DOOM_DIR)/doom1.wad
+	cd $(DOOM_DIR) && ./doom_host -iwad doom1.wad -timedemo demo1 -nosound -vclock \
+		2>&1 | grep -a -E '^frame|^timed' > host_frames.txt
+	grep -q '^timed 5026 gametics' $(DOOM_DIR)/host_frames.txt
+	@echo "doom-host: $$(grep -c '^frame' $(DOOM_DIR)/host_frames.txt) frames, demo1's 5026 tics, in $(DOOM_DIR)/host_frames.txt"
+
 $(FW_BUILD)/boot_gemm_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/gemmtest.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/gemmtest.bin $@
 

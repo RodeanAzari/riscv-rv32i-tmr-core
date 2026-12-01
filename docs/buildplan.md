@@ -261,12 +261,29 @@ Arty. Everything below is out of scope until then.
   with a cache in front of it (Doom needs a few MB; block RAM is ~600 KB)
 - **The game data:** the shareware WAD (~4 MB) read from the Arty's 16 MB
   QSPI flash, or copied into DDR at boot
-- **Video:** a framebuffer and VGA timing in RTL, out through a VGA Pmod
-  (the Arty has no video output)
+- **Video:** ~~a framebuffer and VGA timing in RTL, out through a VGA Pmod~~
+  *Changed 2026-12-01 (user's call: no VGA Pmod): frames stream to the PC
+  over the USB-UART, 4 Mbaud (100 MHz / 25), delta-coded, to a small viewer
+  that also sends the keys. The link, not the SoC, limits the frame rate on
+  screen; the SoC's own speed is measured with streaming off.*
 - **Input and time:** keys over the UART; the cycle counter as the clock
 - **Speed:** the M extension (Doom's fixed-point math multiplies constantly),
   measured as frames per second with and without it (M itself is built in
   Phase H, see there)
+
+Plan and definition of done (decided 2026-12-01; golden model first):
+- [x] Host reference: doomgeneric built natively plays `-timedemo demo1`
+      with a per-reading clock, one CRC per frame (`make doom-host`)
+- [ ] The RV32IM firmware on the project's C ISA model
+      (`sw/model/rv32i_iss.c`) prints the same frames; instruction counts and
+      code size measured (code and read-only data in block RAM, the rest in DDR)
+- [ ] DDR3 through MIG on the AXI crossbar, a data cache on the core's data
+      port (`MEM_WAIT`), verified in simulation against a memory model, cache
+      properties proven
+- [ ] QSPI flash reader; the WAD copied into DDR at boot
+- [ ] Frame streaming and the PC viewer, keys back over the UART
+- [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`
+      frames per second with and without M; a playable session on video
 
 ---
 

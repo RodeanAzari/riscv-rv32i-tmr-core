@@ -869,8 +869,10 @@ register window it asked for), and two more projects can start from
 
 MIT; see [LICENSE](LICENSE). The submodules keep their own licenses:
 [riscv-tests](sw/riscv-tests), [riscv-formal](tb/formal/riscv-formal),
-[CoreMark](sw/coremark) (run and reporting rules in its README) and
-[DMA-Engine](sw/dma-engine). The tiny-LLM demo's weights and tokenizer
+[CoreMark](sw/coremark) (run and reporting rules in its README),
+[DMA-Engine](sw/dma-engine) and [doomgeneric](sw/doomgeneric) (GPL-2.0;
+the Doom finale, in progress). The shareware DOOM1.WAD is id Software's,
+fetched at build time and not committed. The tiny-LLM demo's weights and tokenizer
 (stories260K) are Andrej Karpathy's
 [tinyllamas](https://huggingface.co/karpathy/tinyllamas) (MIT), fetched at
 build time and not committed; its forward pass follows his

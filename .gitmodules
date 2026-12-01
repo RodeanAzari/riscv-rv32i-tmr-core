@@ -10,3 +10,6 @@
 [submodule "sw/dma-engine"]
 	path = sw/dma-engine
 	url = https://github.com/RodeanAzari/DMA-Engine.git
+[submodule "sw/doomgeneric"]
+	path = sw/doomgeneric
+	url = https://github.com/ozkl/doomgeneric
