@@ -425,6 +425,14 @@ the board. Board results, from
 
 ### A tiny LLM, telling stories
 
+https://github.com/user-attachments/assets/b35a6e24-5c7f-4cd5-b9ce-4ac0d4db1cdd
+
+*On the board, LLM build: a greedy story, random ones, three races of the
+core alone against the array (2.41× each), and a story moved from the array
+to the core partway through. Green text was computed with the array, yellow
+on the core alone. All nine stories match the golden model word for word
+([`llm_demo_video.txt`](docs/reports/llm_demo_video.txt)).*
+
 llama2.c's stories260K (260K parameters, INT8, integer only) on the
 LLM build: the core runs the transformer, the systolic array the matrix
 products. A program of its own, since it needs 384 KiB of RAM:

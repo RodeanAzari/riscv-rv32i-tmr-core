@@ -1,0 +1,49 @@
+# The README video's stories (tinyllmdemo, recorded on the board 2026-12-01,
+# LLM build, llm_demo.bin), copied by hand from the video's last frame:
+# line breaks joined, colours lost (in the video green is the array, yellow
+# the core). Checked with:
+#   scripts/llm_demo_check.py docs/reports/llm_demo_video.txt
+# The checker's output is at the end.
+[greedy]
+Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high. She a [context full: 64 tokens]
+  array 63 positions, 53.82 tokens/s
+[T 0.5, seed 282eb869]
+Once upon a time, there was a little boy named Timmy. Timmy loved to play outside in the sunshine. One day, Timmy's mommy told him to go on an adventure to go to the [context full: 64 tokens]
+  array 63 positions, 53.94 tokens/s
+[T 0.5, seed 63edd7fa]
+Once upon a time, there was a little girl named Lily. She loved to play with her toys and talk. One day, she went to the park to play with her friends. They saw a big box with a ball. Lily was [context full: 64 tokens]
+  core  63 positions, 22.32 tokens/s
+[T 0.5, seed 63edd7fa]
+Once upon a time, there was a little girl named Lily. She loved to play with her toys and talk. One day, she went to the park to play with her friends. They saw a big box with a ball. Lily was [context full: 64 tokens]
+  array 63 positions, 53.83 tokens/s
+  the array: 2.41x faster
+[greedy]
+Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high. She a [context full: 64 tokens]
+  array 47 positions, 60.44 tokens/s
+  core  16 positions, 19.71 tokens/s
+[T 0.5, seed 139e2f75]
+Once upon a time, there was a little boy named Timmy. Timmy loved to play with his toys. One day, he saw a big box in the ground. The box was very big and shiny. Timmy was very excit [context full: 64 tokens]
+  core  63 positions, 22.33 tokens/s
+[T 0.5, seed 139e2f75]
+Once upon a time, there was a little boy named Timmy. Timmy loved to play with his toys. One day, he saw a big box in the ground. The box was very big and shiny. Timmy was very excit [context full: 64 tokens]
+  array 63 positions, 53.90 tokens/s
+  the array: 2.41x faster
+[T 0.5, seed f9a87463]
+Once upon a time, there was a little girl named Lily. She loved to play with her toys and carry pictures on it. One day, she saw a big box in her box. The box was very d [context full: 64 tokens]
+  core  63 positions, 22.32 tokens/s
+[T 0.5, seed f9a87463]
+Once upon a time, there was a little girl named Lily. She loved to play with her toys and carry pictures on it. One day, she saw a big box in her box. The box was very d [context full: 64 tokens]
+  array 63 positions, 53.90 tokens/s
+  the array: 2.41x faster
+
+# scripts/llm_demo_check.py output:
+# ok   [greedy] 63 positions, context full: array 63 positions, 53.82 tokens/s
+# ok   [T 0.5, seed 282eb869] 63 positions, context full: array 63 positions, 53.94 tokens/s
+# ok   [T 0.5, seed 63edd7fa] 63 positions, context full: core  63 positions, 22.32 tokens/s
+# ok   [T 0.5, seed 63edd7fa] 63 positions, context full: array 63 positions, 53.83 tokens/s
+# ok   [greedy] 63 positions, context full: array 47 positions, 60.44 tokens/s, core  16 positions, 19.71 tokens/s
+# ok   [T 0.5, seed 139e2f75] 63 positions, context full: core  63 positions, 22.33 tokens/s
+# ok   [T 0.5, seed 139e2f75] 63 positions, context full: array 63 positions, 53.90 tokens/s
+# ok   [T 0.5, seed f9a87463] 63 positions, context full: core  63 positions, 22.32 tokens/s
+# ok   [T 0.5, seed f9a87463] 63 positions, context full: array 63 positions, 53.90 tokens/s
+# 9 stories, 3 race(s), all equal to the model
