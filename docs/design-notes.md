@@ -133,6 +133,25 @@ Only the facts that are not obvious from reading it:
   timedemo line prints "( fps)"; fps = 35 × tics / realtics. The model runner
   (`doom_iss.c`) puts DDR and the I/O registers behind the C model's bus hook
   (`rv_set_bus`, off by default; `bus_check` in `make model-test`).
+- **Data cache** (`rtl/cache/dcache.sv`, Doom step 3; `test_dcache`). Things
+  that are easy to break: (1) the lookup in `S_IDLE` is good for its first
+  cycle only: port A then reads the *next* EX address, so any wait after a
+  miss needs its own state with the victim captured (`S_WB_WAIT`); (2) tag
+  RAMs are written only while `ready_o` is low (reset sweep, refill end), so
+  a tag read never collides with a write; (3) a store hit writes port B at
+  the edge port A reads the next access: the bypass register, not the RAM's
+  collision mode, gives that access its data; (4) one write-back at a time,
+  and a refill waits for B only if it is the same line. `axi_mem.py`'s
+  `commit_at_b` + `b_delay` is what exposes (4). Formal plan: a free tracked
+  word A, the slave holding A's DDR value (committed at B); assert loads of
+  A return the last store; invariants on A's line (present -> data = ref;
+  absent or clean -> DDR or the pending write = ref; victim being refilled
+  excluded); under FORMAL the RAMs as local arrays with a free value on a
+  same-word collision, at a tiny shape (LINE 8 B).
+- **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
+  fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
+  clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz
+  both from the SoC's MMCM. 6,261 LUT / 5,229 FF, no BRAM.
 
 
 ## Toolchain
