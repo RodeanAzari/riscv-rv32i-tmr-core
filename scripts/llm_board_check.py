@@ -29,7 +29,7 @@ def main() -> int:
 
     runs = {"sw": {}, "array": {}}
     for mode, pos, tok, crc, cyc in re.findall(
-            r"llm: (sw|array) (\d+) (\d+) ([0-9a-f]{8}) (\d+)", text):
+            r"^llm: (sw|array) (\d+) (\d+) ([0-9a-f]{8}) (\d+)", text, re.M):
         runs[mode][int(pos)] = (int(tok), crc, int(cyc))
 
     bad = 0
