@@ -284,7 +284,14 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       frames are the board's reference.*
 - [ ] DDR3 through MIG on the AXI crossbar, a data cache on the core's data
       port (`MEM_WAIT`), verified in simulation against a memory model, cache
-      properties proven
+      properties proven. *User's calls 2026-12-01: the SoC stays at 100 MHz
+      with its own async AXI bridge to MIG's clock (rtl/cdc FIFOs, proven
+      multiclock); the cache's size, ways and line chosen from Doom's
+      measured miss rates (a cache model in `doom_iss` first, which is also
+      the RTL's reference); DDR a crossbar slave (the DMA reaches it too, no
+      coherency: software flushes).* Order: cache model and sweep, MIG
+      generated in batch (its real clock), cache RTL, CDC bridge, SoC
+      integration, board memory test.
 - [ ] QSPI flash reader; the WAD copied into DDR at boot
 - [ ] Frame streaming and the PC viewer, keys back over the UART
 - [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`

@@ -468,10 +468,15 @@ $(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS)
 $(DOOM_DIR)/doom.bin: $(DOOM_DIR)/doom.elf
 	$(RISCV_PREFIX)objcopy -O binary $< $@
 
-$(DOOM_DIR)/doom_iss: sw/doom/doom_iss.c sw/doom/doom_soc.h sw/lib/soc.h sw/model/rv32i_iss.c sw/model/rv32i_iss.h
+$(DOOM_DIR)/doom_iss: sw/doom/doom_iss.c sw/doom/doom_soc.h sw/lib/soc.h sw/model/rv32i_iss.c sw/model/rv32i_iss.h \
+                      sw/doom/cache_model.c sw/doom/cache_model.h
 	@mkdir -p $(@D)
 	cc -std=c11 -O2 -Wall -Wextra -Werror -Isw/model -Isw/doom -Isw/lib -o $@ \
-		sw/doom/doom_iss.c sw/model/rv32i_iss.c
+		sw/doom/doom_iss.c sw/doom/cache_model.c sw/model/rv32i_iss.c
+
+$(DOOM_DIR)/cache_check: sw/doom/cache_check.c sw/doom/cache_model.c sw/doom/cache_model.h
+	@mkdir -p $(@D)
+	cc -std=c11 -O2 -Wall -Wextra -Werror -Isw/doom -o $@ sw/doom/cache_check.c sw/doom/cache_model.c
 
 # The model's frames are the board's reference. The host's differ in a few
 # frames, by a few pixels each, where Doom reads past a column's data across
@@ -491,6 +496,29 @@ doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad $(DOOM
 	  diff $(DOOM_DIR)/host_frames.txt $(DOOM_DIR)/iss_frames.txt | grep '^< frame' | cut -d' ' -f3 | tr '\n' ' '; \
 	  echo ) > docs/reports/doom_iss.txt
 	cat docs/reports/doom_iss.txt
+
+# The data cache's shape, chosen from Doom's own accesses (buildplan section
+# 7, step 3): demo1 on the model with every DDR load and store fed to 54
+# caches (sw/doom/cache_model.c), one process per ways x line, in parallel.
+# Each process's frames must equal make doom-iss's: the caches only watch.
+DOOM_CACHE_SIZES := 4096 8192 16384 32768 65536 131072
+DOOM_CACHE_WAYS  := 1 2 4
+DOOM_CACHE_LINES := 16 32 64
+.PHONY: doom-cache-sweep
+doom-cache-sweep: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/cache_check $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad
+	$(DOOM_DIR)/cache_check
+	test -f $(DOOM_DIR)/iss_frames.txt || { echo "run make doom-iss first"; exit 1; }
+	for w in $(DOOM_CACHE_WAYS); do for l in $(DOOM_CACHE_LINES); do \
+	  list=$$(for b in $(DOOM_CACHE_SIZES); do printf '%s:%s:%s,' $$b $$w $$l; done); \
+	  $(DOOM_DIR)/doom_iss -cache $${list%,} $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad \
+	    2> $(DOOM_DIR)/sweep_$${w}_$${l}.txt | grep -a -E '^frame|^timed' > $(DOOM_DIR)/sweep_$${w}_$${l}.frames & \
+	done; done; wait
+	for f in $(DOOM_DIR)/sweep_*.frames; do cmp $$f $(DOOM_DIR)/iss_frames.txt || exit 1; done
+	( echo "make doom-cache-sweep, $$(date +%F): demo1 on the C ISA model, every DDR load and"; \
+	  echo "store through each cache (sw/doom/cache_model.c: LRU, write-back, write-allocate)."; \
+	  echo "Cache = bytes:ways:line. Frames equal make doom-iss's in every run."; echo; \
+	  cat $(DOOM_DIR)/sweep_*.txt | grep '^cache' | sort -t: -k1.7n -k2n -k3n ) > docs/reports/doom_cache_sweep.txt
+	cat docs/reports/doom_cache_sweep.txt
 
 .PHONY: doom-host
 doom-host: $(DOOM_DIR)/host_frames.txt

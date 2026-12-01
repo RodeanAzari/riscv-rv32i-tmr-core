@@ -723,3 +723,29 @@ again: Doom reads past a column's data, across a zone block header (24 bytes
 on RV32, 40 on the 64-bit host), into the next block (frame 752 traced to the
 instruction: `R_DrawColumn`, index 127 of a column 12 bytes from its lump's
 end). The model's frames, not the host's, are the board's reference.
+
+### Data cache shape, from Doom's accesses
+
+`make doom-cache-sweep` ([doom_cache_sweep.txt](reports/doom_cache_sweep.txt),
+2026-12-01): the same run with every DDR load and store fed to 54 caches
+(`sw/doom/cache_model.c`: LRU, write-back, write-allocate; checked by
+`cache_check`), frames identical in all. Frames 1-5064: 658 k DDR accesses
+per frame (one per 8.6 instructions). Per frame, selected:
+
+| Cache (size, ways, line) | Miss rate | Misses | Write-backs | Data block RAM (36 Kb tiles) |
+|---|---|---|---|---|
+| 16 KiB, 1, 32 B | 3.76% | 24,716 | 10,228 | 4 |
+| 16 KiB, 2, 64 B | 1.83% | 12,040 | 5,576 | 4 |
+| 32 KiB, 1, 64 B | 2.30% | 15,166 | 7,012 | 8 |
+| **32 KiB, 2, 64 B (chosen)** | **1.30%** | **8,554** | **3,567** | **8** |
+| 32 KiB, 4, 64 B | 1.18% | 7,773 | 3,216 | 8 |
+| 64 KiB, 2, 64 B | 1.03% | 6,796 | 2,977 | 16 |
+| 128 KiB, 2, 64 B | 0.73% | 4,832 | 2,481 | 32 |
+
+Chosen 2026-12-01: 2 ways take 44% of the misses off direct-mapped at 32 KiB,
+4 ways only 9% more (and a wider way select on the load path); 64-byte lines
+win from 16 KiB up; beyond 32 KiB each doubling buys little and block RAM is
+short (the image takes ~92-100 of 135 tiles). An estimate, not a measurement:
+at ~50 core cycles per miss and ~28 per write-back, against ~8.1 M cycles per
+frame (IPC 0.7), stalls cost ~6.5% of a frame at 32 KiB, ~5.2% at 64 KiB. The
+board measures the real cost; size, ways and line stay parameters.
