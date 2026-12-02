@@ -38,7 +38,7 @@ import tempfile
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge, RisingEdge
+from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 from axi_mem import AxiMem, init_ports
 
@@ -46,6 +46,12 @@ BYTES = int(os.environ.get("DCACHE_BYTES", "32768"))
 WAYS = int(os.environ.get("DCACHE_WAYS", "2"))
 LINE = int(os.environ.get("DCACHE_LINE", "64"))
 SETS = BYTES // (WAYS * LINE)
+# Simulated time per test: about 4x the longest (test_random, 2.55 ms at the
+# SoC's shape), so a cache or crossing that stops answering fails the test
+# instead of hanging the run.
+TIMEOUT_MS = 10
+# dcache_cdc_tb only: the far clock's period (MIG's ui_clk, 81.25 MHz)
+M_PERIOD_PS = int(os.environ.get("DCACHE_M_PERIOD_PS", "12308"))
 BASE = 0x8000_0000
 OFFS = 1 << 28
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -92,8 +98,11 @@ class Bench:
     def __init__(self, dut, rng, stall, b_delay=0, aw_last=False):
         self.dut, self.rng = dut, rng
         self.mem = Mem()
+        # dcache_cdc_tb: the slave on the far side of the clock crossing
+        self.cdc = hasattr(dut, "m_clk_i")
         self.axi = AxiMem(dut, self.mem, rng, stall=stall, commit_at_b=True,
-                          b_delay=b_delay, aw_last=aw_last)
+                          b_delay=b_delay, aw_last=aw_last,
+                          clk=dut.m_clk_i if self.cdc else None)
         self.shadow = {}                 # byte address -> value
         self.ref = RefCache()
         self.pending = None              # the access in MEM
@@ -109,14 +118,30 @@ class Bench:
         d.wstrb_i.value = 0
         d.err_clr_i.value = 0
         cocotb.start_soon(Clock(d.clk_i, 10, unit="ns").start())
+        if self.cdc:
+            cocotb.start_soon(self.far_clock())
         cocotb.start_soon(self.axi.run())
         await self.reset()
 
+    async def far_clock(self):
+        """The crossing's far clock (MIG's ui_clk, 81.25 MHz, by default),
+        started off any edge of clk_i: no fixed phase between the two."""
+        await Timer(3141, unit="ps")
+        await Clock(self.dut.m_clk_i, M_PERIOD_PS, unit="ps").start()
+
     async def reset(self):
-        """Reset, then count the cycles ready_o stays low: the set sweep."""
+        """Reset, then count the cycles ready_o stays low: the set sweep.
+        Through the crossing both its sides are reset, overlapping for
+        several edges of each clock, as the FIFOs require."""
         d = self.dut
         d.rst_i.value = 1
         d.req_i.value = 0
+        if self.cdc:
+            d.m_rst_i.value = 1
+            for _ in range(4):
+                await RisingEdge(d.m_clk_i)
+            await FallingEdge(d.m_clk_i)
+            d.m_rst_i.value = 0
         for _ in range(2):
             await RisingEdge(d.clk_i)
         d.rst_i.value = 0
@@ -242,7 +267,7 @@ class Bench:
         assert not bad, f"{len(bad)} bytes differ in DDR after eviction, first 0x{bad[0]:08x}"
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_random(dut):
     """Random programs, data and per-access behaviour checked, then flushed."""
     rng = rng_for(dut)
@@ -259,7 +284,7 @@ async def test_random(dut):
         f"the program did not exercise every outcome: {b.counts}"
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_slow_b(dut):
     """Write responses up to 200 cycles late, DDR written only then: a line
     evicted and wanted again soon must wait for its own B. Hot set, more
@@ -272,7 +297,7 @@ async def test_slow_b(dut):
     await b.check_ddr()
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_aw_after_w(dut):
     """A slave that takes every W beat of a write-back before its AW: the
     cache is on to the refill by then, and AW must stay up until taken
@@ -286,7 +311,7 @@ async def test_aw_after_w(dut):
     assert b.counts["miss_wb"] > 50, f"too few write-backs: {b.counts}"
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_no_stall_slave(dut):
     """The same with a slave that never stalls: back-to-back beats."""
     rng = rng_for(dut)
@@ -297,7 +322,7 @@ async def test_no_stall_slave(dut):
     await b.check_ddr()
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_reset_empties(dut):
     """After a second reset every line misses again, though the RAMs keep
     their contents."""
@@ -315,7 +340,7 @@ async def test_reset_empties(dut):
     assert b.counts["miss"] == len(prog), f"{b.counts['miss']} of {len(prog)} missed after reset"
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=TIMEOUT_MS, timeout_unit="ms")
 async def test_bus_error(dut):
     """A refill from a failing page sets err_o; err_clr_i clears it."""
     rng = rng_for(dut)

@@ -99,6 +99,8 @@ TESTS ?= riscv_core:test_core,test_riscv_tests \
          dcache:test_dcache \
          dcache_small:test_dcache \
          dcache_dm:test_dcache \
+         dcache_cdc:test_dcache \
+         dcache_cdc_fast:test_dcache \
          gemm_accel_4x4:test_gemm_accel \
          gemm_accel_4x8:test_gemm_accel \
          gemm_accel:test_gemm_accel \
@@ -298,6 +300,17 @@ ifdef TEST_ONE
     DCACHE_BYTES        := 512
     DCACHE_WAYS         := 1
     DCACHE_LINE         := 16
+  endif
+  # The same cache through the AXI clock crossing (rtl/bus/axi_cdc.sv), its
+  # memory on a second clock (tb/cdc/dcache_cdc_tb.sv): _cdc at MIG's ui_clk
+  # (81.25 MHz, slower than the cache's 100), _cdc_fast at ~164 MHz.
+  export DCACHE_M_PERIOD_PS ?= 12308
+  ifneq ($(filter dcache_cdc dcache_cdc_fast,$(TOPLEVEL)),)
+    ifeq ($(TOPLEVEL),dcache_cdc_fast)
+      DCACHE_M_PERIOD_PS := 6100
+    endif
+    TOPLEVEL            := dcache_cdc_tb
+    VERILOG_SOURCES     += $(REPO)/tb/cdc/dcache_cdc_tb.sv
   endif
   # aclk_tb: the array clock control driving AMD's MMCME2_ADV model from the
   # Vivado install (Phase H box 4). Icarus, not Verilator (the unisim is

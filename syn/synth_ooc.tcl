@@ -105,13 +105,18 @@ if {[llength $sv] == 0} {
 # spec/dmaeng.yaml) first: packages compile before what imports them.
 set sv [concat [list [file join $repo sw dma-engine rtl dmaeng_pkg.sv]] $sv]
 read_verilog -sv $sv
-set cdc [expr {$top eq "cdc_async_fifo" || [string match *_cdc $sfx]}]
+set cdc [expr {$top eq "cdc_async_fifo" || $top eq "axi_cdc" || [string match *_cdc $sfx]}]
 if {$cdc} {
     # Their constraints name synthesized cells, so they are read after
     # synthesis (and are used by implementation only).
     synth_design -top $top -part $part -mode out_of_context {*}$generics
     if {$top eq "cdc_async_fifo"} {
         read_xdc -mode out_of_context [file join $repo constr cdc_ooc.xdc]
+    } elseif {$top eq "axi_cdc"} {
+        # the DDR crossing (Doom step 3): SoC side and MIG's ui_clk
+        read_xdc -mode out_of_context [file join $repo constr axi_cdc_ooc.xdc]
+        read_xdc -mode out_of_context [file join $repo constr axi_cdc.xdc]
+        source [file join $repo syn axi_cdc_check.tcl]
     } else {
         read_xdc -mode out_of_context [file join $repo constr accel_cdc_ooc.xdc]
         read_xdc -mode out_of_context [file join $repo constr accel_cdc.xdc]

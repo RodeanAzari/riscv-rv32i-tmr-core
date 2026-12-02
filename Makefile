@@ -93,6 +93,8 @@ lint:
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -GWAYS=1 -GLINE=32 -GBYTES=4096 $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -DDCACHE_FORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -GWAYS=1 -GLINE=8 -GBYTES=16 -GOFFS_W=6 -DDCACHE_FORMAL $(RTL)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module axi_cdc $(RTL)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module axi_cdc -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo -GDEPTH=2 -GSYNC_STAGES=3 -DFORMAL $(RTL)
@@ -692,6 +694,22 @@ CDC_FIFO ?= 259x16
 synth-cdc:
 	$(VIVADO) -mode batch -nojournal -notrace \
 		-source syn/synth_ooc.tcl -tclargs $(PART) cdc_async_fifo $(subst x, ,$(CDC_FIFO))
+
+# The data cache alone, out of context (Doom step 3): the SoC's shape
+# (32 KiB, 2 ways, 64 B lines). Reports docs/reports/*_ooc_dcache.*.
+.PHONY: synth-dcache
+synth-dcache:
+	$(VIVADO) -mode batch -nojournal -notrace \
+		-source syn/synth_ooc.tcl -tclargs $(PART) dcache
+
+# The DDR clock crossing alone, out of context (Doom step 3): the SoC side at
+# 100 MHz, MIG's ui_clk at 81.25 MHz (constr/axi_cdc_ooc.xdc), crossings
+# bounded (constr/axi_cdc.xdc). Reports docs/reports/*_ooc_axi_cdc.*, with
+# report_cdc.
+.PHONY: synth-axi-cdc
+synth-axi-cdc:
+	$(VIVADO) -mode batch -nojournal -notrace \
+		-source syn/synth_ooc.tcl -tclargs $(PART) axi_cdc
 
 # --- array clock control against AMD's own code (Phase H box 4) -----------
 # Local only: reads the Vivado install (VIVADO_DATA), as synth does. First

@@ -1,0 +1,55 @@
+# axi_cdc (rtl/bus/axi_cdc.sv) under two free clocks and metastable
+# synchronizers -- see axi_cdc_formal.sv: per channel, AXI's handshake rule
+# on the outputs, no phantom beats, and a tracked beat out unchanged.
+#
+#   prove_<ch>  unbounded (PDR), one channel's properties each (AR, AW, W,
+#               R, B): the channels share only clocks and resets, and one
+#               task over all five sends a solver every FIFO at once (PDR at
+#               frame 30 after 12 minutes). The FIFOs' own assertions are
+#               removed here: cdc_async_fifo.sby proves them, and these
+#               properties read only the bridge's ports.
+#   cover       reachability: on every channel, a tracked beat through
+
+[tasks]
+prove_ar
+prove_aw
+prove_w
+prove_r
+prove_b
+cover
+
+[options]
+prove_ar: mode prove
+prove_aw: mode prove
+prove_w: mode prove
+prove_r: mode prove
+prove_b: mode prove
+cover: mode cover
+cover: depth 40
+multiclock on
+
+[engines]
+prove_ar: abc pdr
+prove_aw: abc pdr
+prove_w: abc pdr
+prove_r: abc pdr
+prove_b: abc pdr
+cover: smtbmc yices
+
+[script]
+read_verilog -sv -formal -DFORMAL cdc_sync_meta.sv cdc_async_fifo.sv axi_cdc.sv axi_cdc_chan_check.sv axi_cdc_formal.sv
+prove_ar: chparam -set CHECK 5'b00001 axi_cdc_formal
+prove_aw: chparam -set CHECK 5'b00010 axi_cdc_formal
+prove_w: chparam -set CHECK 5'b00100 axi_cdc_formal
+prove_r: chparam -set CHECK 5'b01000 axi_cdc_formal
+prove_b: chparam -set CHECK 5'b10000 axi_cdc_formal
+prep -top axi_cdc_formal
+flatten
+chformal -assert -remove t:$check n:$flatten\u_dut.* %i
+
+[files]
+cdc_sync_meta.sv
+../../rtl/cdc/cdc_async_fifo.sv
+../../rtl/bus/axi_cdc.sv
+axi_cdc_chan_check.sv
+axi_cdc_formal.sv

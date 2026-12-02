@@ -26,6 +26,9 @@ until the burst's last W beat is in, so every W beat comes before its AW
 (legal AXI, and what random stalls on a long burst almost never produce).
 Off by default.
 
+clk: the clock the slave runs on, dut.clk_i by default (another one when a
+clock crossing stands between the master and the slave).
+
 Driven and sampled at the falling edge, like axil.py: a handshake happens
 at the next rising edge when VALID and READY are both high here. The
 engine's AXI outputs are all flop outputs, so reading them at the falling
@@ -43,7 +46,7 @@ ERR_DATA = 0xBAD0_BAD0
 
 class AxiMem:
     def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0, commit_at_b=False, b_delay=0,
-                 aw_last=False):
+                 aw_last=False, clk=None):
         self.dut = dut
         self.mem = mem
         self.rng = rng
@@ -52,6 +55,7 @@ class AxiMem:
         self.commit_at_b = commit_at_b
         self.b_delay = b_delay
         self.aw_last = aw_last
+        self.clk = dut.clk_i if clk is None else clk
         self.cycle = 0
         self.holes = set()       # page numbers: reads and writes fail
         self.read_only = set()   # page numbers: writes fail
@@ -108,9 +112,8 @@ class AxiMem:
             self.fail(f"{chan} burst at 0x{addr:x}, {beats} beats, crosses 4 KiB")
 
     async def run(self):
-        d = self.dut
         while True:
-            await FallingEdge(d.clk_i)
+            await FallingEdge(self.clk)
             self.step()
 
     def step(self):

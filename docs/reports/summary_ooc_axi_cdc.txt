@@ -1,0 +1,19 @@
+
+=== axi_cdc, out-of-context, post-route ===
+part            xc7a100tcsg324-1
+constraint      10.000 ns (100.0 MHz)
+WNS             5.642 ns
+achieved period 4.358 ns
+Fmax            229.5 MHz
+
+Caveat: out-of-context, so HD.CLK_SRC is unset and Vivado cannot
+estimate clock delay or skew. Read Fmax as the core logic limit,
+not a board-level number -- that arrives with the Arty A7 top.
+
+LUT         81 /    63400  ( 0.13%)
+FF         118 /   126800  ( 0.09%)
+BRAM         0 /      135  ( 0.00%)
+DSP          0 /      240  ( 0.00%)
+CARRY        0   (no device total)
+LUTRAM     116 (LUTs as distributed RAM, not in LUT)
+

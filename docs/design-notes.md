@@ -163,6 +163,22 @@ Only the facts that are not obvious from reading it:
   names a way that does not exist: `vic` is forced to 0, or ABC's AIG has x
   bits. ABC tasks also reject the x's Yosys leaves in masked-off data bits
   of the 2-way harness: the 2-way proof uses smtbmc.
+- **DDR clock crossing** (`rtl/bus/axi_cdc.sv`, Doom step 3): one
+  `cdc_async_fifo` per AXI channel (AR, AW, W out; R, B back); VALID is "not
+  empty", READY "not full". No IDs (the crossbar keeps one read and one write
+  per slave in flight). W and R hold a line (16), AR/AW/B 2. Each side's
+  reset synchronous to its clock, both held together. Formal
+  (`axi_cdc.sby`): one PDR task per channel (one task over all five did not
+  close in 12 min; per channel 1.5 to 25 min, R the longest), the FIFOs' own
+  assertions removed there (`cdc_async_fifo.sby` proves them). In the
+  system the W and B FIFOs never fill (one write in flight, a line fits), so
+  a READY that ignores full passes `test_dcache`; only the proof's free
+  environment catches it. Sim: `dcache_cdc` / `dcache_cdc_fast`
+  (`tb/cdc/dcache_cdc_tb.sv`), the cache's tests with the memory on a second
+  clock, 81.25 and ~164 MHz. Constraints: `constr/axi_cdc.xdc`, five blocks
+  written out (generated once, XDC has no loops), checked by
+  `syn/axi_cdc_check.tcl`; patterns `*u_ar/...` etc., so no other `u_ar`
+  with a `u_wptr_sync` may join the SoC.
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz
