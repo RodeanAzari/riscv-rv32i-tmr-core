@@ -91,6 +91,8 @@ lint:
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module axi_xbar -GN=3 -GM=2 -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -GWAYS=1 -GLINE=32 -GBYTES=4096 $(RTL)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -DFORMAL $(RTL)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module dcache -GWAYS=1 -GLINE=8 -GBYTES=16 -GOFFS_W=6 -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module cdc_async_fifo -GDEPTH=2 -GSYNC_STAGES=3 -DFORMAL $(RTL)

@@ -142,12 +142,27 @@ Only the facts that are not obvious from reading it:
   the edge port A reads the next access: the bypass register, not the RAM's
   collision mode, gives that access its data; (4) one write-back at a time,
   and a refill waits for B only if it is the same line. `axi_mem.py`'s
-  `commit_at_b` + `b_delay` is what exposes (4). Formal plan: a free tracked
-  word A, the slave holding A's DDR value (committed at B); assert loads of
-  A return the last store; invariants on A's line (present -> data = ref;
-  absent or clean -> DDR or the pending write = ref; victim being refilled
-  excluded); under FORMAL the RAMs as local arrays with a free value on a
-  same-word collision, at a tiny shape (LINE 8 B).
+  `commit_at_b` + `b_delay` is what exposes (4); `aw_last` (AWREADY held
+  until the burst's last W is in) exposes (5): AWVALID is a flag held until
+  taken, the address from `b_line_q`, since a slave may take every W beat
+  first and the cache is on to the refill by then (formal found it dropping).
+- **Data cache formal** (`tb/formal/dcache.sby`, docs/formal-properties.md
+  row 18): tracked word A (anyconst), the core's view `ref`, a slave holding
+  only A's DDR word and committing at B. Under `FORMAL` the RAMs are flops on
+  `f_` ports with a free word on a port A / B same-word collision (lint sees a
+  0 stand-in). **Sim compiles with `-DFORMAL` too**, so cocotb runs that
+  model, not `ram_dp`. Data compared on bit 0 of each byte (data
+  independence, argued in the harness): at 32 bits BMC took 10 min to depth
+  16 and PDR did not close the 2-way shape in an hour. The 2-way shape needs
+  the harness's invariants (k-induction, depth 4, seconds); PDR alone closes
+  the direct-mapped one. Iterate with induction: each counterexample is an
+  unreachable start state, read it and state why it cannot happen.
+  Yosys traps met here: no `return` or function-scope locals (assign the
+  function name), no `inside`, no variable index into a 2-D packed vector in
+  a generate (flatten it). With one way a 1-bit way index read from a flop
+  names a way that does not exist: `vic` is forced to 0, or ABC's AIG has x
+  bits. ABC tasks also reject the x's Yosys leaves in masked-off data bits
+  of the 2-way harness: the 2-way proof uses smtbmc.
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz

@@ -36,8 +36,10 @@
 // AXI4 master: INCR bursts of the line, 32-bit beats, one read and one write
 // at a time: a write-back starts only once the last one's B is in. That B is
 // waited for by a read of the same line only (AXI orders nothing between
-// reads and writes; reads of other lines go ahead). Addresses are AXI_BASE's high bits over the cached
-// offset. An SLVERR or DECERR sets err_o, sticky until err_clr_i; the data
+// reads and writes; reads of other lines go ahead). The write's AW is held
+// until taken, past the refill if the slave takes every W beat first (formal
+// found it dropping there). Addresses are AXI_BASE's high bits over the
+// cached offset. An SLVERR or DECERR sets err_o, sticky until err_clr_i; the data
 // is used as it came (the core cannot take a bus error).
 //
 // Coherency: none with other AXI masters (the DMA). Software that must see
@@ -60,6 +62,34 @@ module dcache #(
 ) (
     input  logic        clk_i,
     input  logic        rst_i,
+`ifdef FORMAL
+    // the state and the memories, for the harness's invariants
+    // (tb/formal/dcache_formal.sv)
+    output logic [2:0]                             f_state_o,
+    output logic                                   f_acc_o,
+    output logic                                   f_we_o,
+    output logic [OFFS_W-1:2]                      f_addr_o,
+    output logic [31:0]                            f_wdata_o,
+    output logic [3:0]                             f_wstrb_o,
+    output logic [SET_W-1:0]                       f_init_o,
+    output logic [BEAT_W-1:0]                      f_beat_o,
+    output logic [WAY_W-1:0]                       f_vic_o,
+    output logic [TAG_W-1:0]                       f_vic_tag_o,
+    output logic                                   f_aw_pend_o,
+    output logic                                   f_b_pend_o,
+    output logic [OFFS_W-LINE_W-1:0]               f_b_line_o,
+    output logic [31:0]                            f_fill_o,
+    output logic                                   f_byp_o,
+    output logic [OFFS_W-1:2]                      f_byp_addr_o,
+    output logic [31:0]                            f_byp_data_o,
+    output logic [WAYS-1:0][SETS*LWORDS-1:0][31:0] f_dmem_o,
+    output logic [WAYS-1:0][SETS-1:0][TAG_W:0]     f_tmem_o,
+    output logic [WAYS-1:0][31:0]                  f_da_o,
+    output logic [WAYS-1:0][31:0]                  f_db_o,
+    output logic [WAYS-1:0][TAG_W:0]               f_ta_o,
+    output logic [WAYS-1:0][SETS-1:0]              f_dirty_o,
+    output logic [SETS-1:0]                        f_lru_o,
+`endif
 
     // the core's access in EX, for this region
     input  logic        req_i,
@@ -117,9 +147,7 @@ module dcache #(
 
   function automatic logic [31:0] merge(input logic [31:0] old, input logic [31:0] nu,
                                         input logic [3:0] strb);
-    logic [31:0] m;
-    for (int i = 0; i < 4; i++) m[8*i +: 8] = strb[i] ? nu[8*i +: 8] : old[8*i +: 8];
-    return m;
+    for (int i = 0; i < 4; i++) merge[8*i +: 8] = strb[i] ? nu[8*i +: 8] : old[8*i +: 8];
   endfunction
 
   // ---- the access in MEM ----
@@ -142,10 +170,11 @@ module dcache #(
   logic [SET_W-1:0]  init_q;          // the reset sweep's set
   logic [BEAT_W-1:0] beat_q;          // a burst's beat
   logic [WAY_W-1:0]  vic_q;           // the way being refilled
+  logic [WAY_W-1:0]  vic;             // ... as an index: 0 when there is one way
   logic [TAG_W-1:0]  vic_tag_q;       // its old tag, for the write-back
-  logic              aw_done_q;       // the write-back's AW taken
+  logic              aw_pend_q;       // the write-back's AW not yet taken
   logic              b_pend_q;        // a write-back's B not yet taken
-  logic [OFFS_W-LINE_W-1:0] b_line_q; // ... and the line it wrote
+  logic [OFFS_W-LINE_W-1:0] b_line_q; // the write-back's line, from its start
   logic [31:0]       fill_q;          // the access's word, from the refill
   logic              byp_q;           // the last edge's store hit, for one cycle
   logic [OFFS_W-1:2] byp_addr_q;
@@ -161,6 +190,43 @@ module dcache #(
   logic [31:0]           t_b_wdata;
 
   for (genvar w = 0; w < WAYS; w++) begin : g_way
+`ifdef FORMAL
+    // Formal: each RAM as flops, its words on the f_ ports, ram_dp's timing
+    // (port B read-first). Port A's word is the solver's when port B writes
+    // that word at the same edge: a block RAM does not order the two, so the
+    // cache must never depend on it (the bypass register, the tag writes
+    // only while held).
+    logic [SETS*LWORDS*32-1:0] f_dmem;        // flat: Yosys indexes no 2-D vector here
+    logic [SETS*32-1:0]        f_tmem;
+    logic [31:0]               f_da_q, f_db_q, f_ta_q;
+`ifdef VERILATOR
+    logic [31:0] f_dcoll, f_tcoll;           // lint only: no solver to choose
+    assign f_dcoll = '0;
+    assign f_tcoll = '0;
+`else
+    (* anyseq *) logic [31:0] f_dcoll, f_tcoll;
+`endif
+    always_ff @(posedge clk_i) begin
+      f_da_q <= (|d_b_we[w] && d_b_addr == addr_i[2 +: WIDX_W])
+                ? f_dcoll : f_dmem[32*addr_i[2 +: WIDX_W] +: 32];
+      f_db_q <= f_dmem[32*d_b_addr +: 32];
+      f_ta_q <= (t_b_we[w] && t_b_addr == addr_i[LINE_W +: SET_W])
+                ? f_tcoll : f_tmem[32*addr_i[LINE_W +: SET_W] +: 32];
+      for (int i = 0; i < 4; i++)
+        if (d_b_we[w][i]) f_dmem[32*d_b_addr + 8*i +: 8] <= d_b_wdata[8*i +: 8];
+      if (t_b_we[w]) f_tmem[32*t_b_addr +: 32] <= t_b_wdata;
+    end
+    assign d_a[w] = f_da_q;
+    assign d_b[w] = f_db_q;
+    assign t_a[w] = f_ta_q;
+    assign f_dmem_o[w] = f_dmem;
+    assign f_da_o[w]   = f_da_q;
+    assign f_db_o[w]   = f_db_q;
+    assign f_ta_o[w]   = f_ta_q[TAG_W:0];
+    for (genvar s = 0; s < SETS; s++) begin : g_set
+      assign f_tmem_o[w][s] = f_tmem[32*s +: TAG_W + 1];
+    end
+`else
     logic [31:0] unused_t_b;
     ram_dp #(.WORDS(SETS * LWORDS)) u_data (
         .clk_i     (clk_i),
@@ -180,9 +246,17 @@ module dcache #(
         .b_wdata_i (t_b_wdata),
         .b_rdata_o (unused_t_b)
     );
+`endif
   end
 
   logic dirty_q [WAYS][SETS];
+`ifdef FORMAL
+  for (genvar w = 0; w < WAYS; w++) begin : g_f_dirty
+    for (genvar s = 0; s < SETS; s++) begin : g_set
+      assign f_dirty_o[w][s] = dirty_q[w][s];
+    end
+  end
+`endif
 
   // ---- lookup, in MEM ----
   logic [WAYS-1:0] way_valid, way_hit;
@@ -226,9 +300,20 @@ module dcache #(
       else if (state_q == S_R && m_rvalid_i && m_rlast_i)
         lru_q[q_set] <= ~vic_q[0];
     end
+`ifdef FORMAL
+    for (genvar s = 0; s < SETS; s++) begin : g_f_lru
+      assign f_lru_o[s] = lru_q[s];
+    end
+`endif
   end else begin : g_one_way
     assign victim = 1'b0;
+`ifdef FORMAL
+    assign f_lru_o = '0;
+`endif
   end
+  // vic_q can only hold 0 with one way, but as an index a 1 would name a way
+  // that does not exist (an x in a formal model, where vic_q starts free)
+  assign vic = WAYS > 1 ? vic_q : '0;
   logic vic_dirty;
   assign vic_dirty = way_valid[victim] && dirty_q[victim][q_set];
 
@@ -237,12 +322,14 @@ module dcache #(
   assign miss_line = addr_q[LINE_W +: OFFS_W - LINE_W];
   assign wb_line   = {vic_tag_q, q_set};
 
-  assign m_awaddr_o  = {AXI_BASE[31:OFFS_W], wb_line, {LINE_W{1'b0}}};
+  assign m_awaddr_o  = {AXI_BASE[31:OFFS_W], b_line_q, {LINE_W{1'b0}}};
   assign m_awlen_o   = 8'(LWORDS - 1);
   assign m_awsize_o  = 3'd2;
   assign m_awburst_o = 2'b01;
-  assign m_awvalid_o = state_q inside {S_WB_RD, S_WB_W} && !aw_done_q;
-  assign m_wdata_o   = d_b[vic_q];
+  // Held until taken, whatever the state: a slave may take every W beat
+  // before the AW, and the cache moves on to the refill when the last is in.
+  assign m_awvalid_o = aw_pend_q;
+  assign m_wdata_o   = d_b[vic];
   assign m_wstrb_o   = 4'hF;
   assign m_wlast_o   = beat_q == BEAT_W'(LWORDS - 1);
   assign m_wvalid_o  = state_q == S_WB_W;
@@ -280,9 +367,9 @@ module dcache #(
         d_b_addr  = {q_set, beat_q};
         d_b_wdata = r_word;
         if (m_rvalid_i) begin
-          d_b_we[vic_q] = 4'hF;
+          d_b_we[vic] = 4'hF;
           if (m_rlast_i) begin
-            t_b_we[vic_q] = 1'b1;
+            t_b_we[vic] = 1'b1;
             t_b_wdata     = 32'({1'b1, q_tag});
           end
         end
@@ -297,8 +384,28 @@ module dcache #(
     else if (store_hit)
       dirty_q[hit_way][q_set] <= 1'b1;
     else if (state_q == S_R && m_rvalid_i && m_rlast_i)
-      dirty_q[vic_q][q_set] <= we_q;
+      dirty_q[vic][q_set] <= we_q;
   end
+
+`ifdef FORMAL
+  assign f_state_o    = state_q;
+  assign f_acc_o      = acc_q;
+  assign f_we_o       = we_q;
+  assign f_addr_o     = addr_q;
+  assign f_wdata_o    = wdata_q;
+  assign f_wstrb_o    = wstrb_q;
+  assign f_init_o     = init_q;
+  assign f_beat_o     = beat_q;
+  assign f_vic_o      = vic;               // as used: 0 with one way
+  assign f_vic_tag_o  = vic_tag_q;
+  assign f_aw_pend_o  = aw_pend_q;
+  assign f_b_pend_o   = b_pend_q;
+  assign f_b_line_o   = b_line_q;
+  assign f_fill_o     = fill_q;
+  assign f_byp_o      = byp_q;
+  assign f_byp_addr_o = byp_addr_q;
+  assign f_byp_data_o = byp_data_q;
+`endif
 
   // ---- control ----
   logic take;
@@ -316,7 +423,7 @@ module dcache #(
       beat_q     <= '0;
       vic_q      <= '0;
       vic_tag_q  <= '0;
-      aw_done_q  <= 1'b0;
+      aw_pend_q  <= 1'b0;
       b_pend_q   <= 1'b0;
       b_line_q   <= '0;
       fill_q     <= '0;
@@ -326,6 +433,7 @@ module dcache #(
       err_o      <= 1'b0;
     end else begin
       if (err_clr_i) err_o <= 1'b0;
+      if (m_awvalid_o && m_awready_i) aw_pend_q <= 1'b0;
       if (m_bvalid_i && m_bready_o) begin
         b_pend_q <= 1'b0;
         if (m_bresp_i[1]) err_o <= 1'b1;
@@ -354,24 +462,24 @@ module dcache #(
           vic_q     <= victim;
           vic_tag_q <= t_a[victim][TAG_W-1:0];
           beat_q    <= '0;
-          aw_done_q <= 1'b0;
           state_q   <= vic_dirty ? S_WB_WAIT : S_AR;
         end
         // One write-back at a time: b_line_q must name the only write a
         // refill can overtake. (The lookup above is good for one cycle only:
         // from the next, port A reads the next instruction's address.)
-        S_WB_WAIT: if (!b_pend_q) state_q <= S_WB_RD;
+        S_WB_WAIT: if (!b_pend_q) begin
+          aw_pend_q <= 1'b1;
+          b_line_q  <= wb_line;
+          state_q   <= S_WB_RD;
+        end
         S_WB_RD: begin                         // port B reads the beat
-          if (m_awvalid_o && m_awready_i) aw_done_q <= 1'b1;
           state_q <= S_WB_W;
         end
         S_WB_W: begin                          // ... and W holds it until taken
-          if (m_awvalid_o && m_awready_i) aw_done_q <= 1'b1;
           if (m_wready_i) begin
             beat_q <= beat_q + 1'b1;
             if (m_wlast_o) begin
               b_pend_q <= 1'b1;
-              b_line_q <= wb_line;
               state_q  <= S_AR;
             end else begin
               state_q <= S_WB_RD;

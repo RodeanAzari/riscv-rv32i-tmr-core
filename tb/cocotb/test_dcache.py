@@ -89,11 +89,11 @@ def merge(old, new, strb):
 
 
 class Bench:
-    def __init__(self, dut, rng, stall, b_delay=0):
+    def __init__(self, dut, rng, stall, b_delay=0, aw_last=False):
         self.dut, self.rng = dut, rng
         self.mem = Mem()
         self.axi = AxiMem(dut, self.mem, rng, stall=stall, commit_at_b=True,
-                          b_delay=b_delay)
+                          b_delay=b_delay, aw_last=aw_last)
         self.shadow = {}                 # byte address -> value
         self.ref = RefCache()
         self.pending = None              # the access in MEM
@@ -270,6 +270,20 @@ async def test_slow_b(dut):
     await b.run(b.program(3000, hot_tags=WAYS + 1, hot_sets=1, p_far=0.0), idle=0.0)
     await b.run(b.evict_all())
     await b.check_ddr()
+
+
+@cocotb.test()
+async def test_aw_after_w(dut):
+    """A slave that takes every W beat of a write-back before its AW: the
+    cache is on to the refill by then, and AW must stay up until taken
+    (formal found it dropping). Hot set, so write-backs are frequent."""
+    rng = rng_for(dut)
+    b = Bench(dut, rng, stall=0.2, aw_last=True)
+    await b.start()
+    await b.run(b.program(3000, hot_tags=WAYS + 1, hot_sets=1, p_far=0.0), idle=0.0)
+    await b.run(b.evict_all())
+    await b.check_ddr()
+    assert b.counts["miss_wb"] > 50, f"too few write-backs: {b.counts}"
 
 
 @cocotb.test()

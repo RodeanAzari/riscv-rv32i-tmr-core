@@ -472,6 +472,7 @@ Shown to fail (2026-11-11), `prove_m`, each in the base case:
 | MUL's `p_hh_q` write never enabled (`if (cnt_q == 0)`) | step 5, XM |
 | `p_hh_q` never assigned at all | **passes**: no flop is left, only an undriven wire, which Yosys models as a free value, not X. `make lint` (Verilator `-Wall`, UNDRIVEN) is what catches that class |
 | 17 | CDC primitives (Phase H, array clock domain). **FIFO**: F1 full never optimistic, F2 empty never optimistic, F3 gray = bin2gray(binary), pointer windows (every synchronized copy lags the live pointer, by at most DEPTH); end to end from the harness's own counts, F4 pointers count exactly and F5 the k-th pop returns the k-th accepted write (tracked write the solver's choice: no loss, duplication or reordering). **Pulse**: P1 delivered = accepted or one behind (never lost, duplicated or stretched), P2 !busy only once delivered, P3 one toggle in flight around the loop. **Reset sync**: R1 asserts on the step arst does, R2 releases only on a clock edge, R3 only after STAGES edges | `cdc_async_fifo` (WIDTH 4; DEPTH 4/SYNC 2 and DEPTH 2/SYNC 3), `cdc_pulse` (SYNC 2, 3), `cdc_reset_sync` (STAGES 2, 3) | `tb/formal/cdc_async_fifo.sby`, `cdc_pulse.sby`, `cdc_reset_sync.sby`; `multiclock on`, both clocks free (any ratio and phase, edges together or apart); synchronizers replaced by `tb/formal/cdc_sync_meta.sv`: each changed bit may arrive old until a capture has seen it new (metastability, and skew up to one source period); reset held until each side has had SYNC_STAGES + 1 edges in it | **PDR (abc pdr): unbounded**, no k; FIFO ~1 min, the rest seconds | **proven** | FIFO 4 / 4 (full, tracked entry out, filled then drained, second-lap wrap), pulse 3 rounds + pulse while busy, reset release and assert between edges; the stand-in's stale-bit capture reached. Planted bugs, judged with the RTL's own invariants removed: binary pointers across (F2), write while full (caught), wrong gray code (caught), empty from the wrong pointer (caught), full with slack (caught); pulse accepted while busy (P1, P2), level instead of pulse (P1); release unsynchronised (R2, R3), one stage (R3). A one-flop synchronizer is caught by simulation (latency), not here: the stand-in replaces it |
+| 18 | Data cache (Doom step 3): **D1** a completed load of the tracked word returns the last value stored to it (tracked word the solver's choice, so every word); **A1-A3** the AXI master: AR, AW, W held and stable until READY; bursts of a line, INCR, 32-bit, line-aligned, full strobes, WLAST on the last beat; one read and one write at a time, R always taken. Environment: any access every cycle; a slave that takes AR / AW / W whenever it likes (W before AW too), answers with any gaps and any RRESP / BRESP, and commits a write only at its B (a read overtaking a write-back returns the old data). RAMs as flops with a free word on a port A / B same-word collision, so the bypass, not the block RAM, must carry a store hit's word to the next access. Data compared on bit 0 of each byte (data independence: control reads no data bit, every bit of a byte takes the same path) | `dcache` (8 B lines, 64 B cached region; 2 ways x 2 sets, and direct-mapped 2 sets) | `tb/formal/dcache.sby` (`prove`, `prove_dm`, `pdr_dm`, `cover`) | 2-way and direct-mapped: k-induction at 4 with the harness's invariants (the access mirrored, the slave's progress against the state, tags and port A words, A's value in a way, a refill, a write-back, DDR), 3 s and 2 s; direct-mapped also **PDR, unbounded**, 33 s. PDR alone did not close the 2-way shape in 1 h | **proven** | 4 / 4 (load through the bypass, load of A after its line's write-back, refill waiting for its own line's B, last W before its AW), 42 s. Planted bugs, each failing the final proof in every shape it exists in, and each with a concrete trace from reset (the first seven by PDR, direct-mapped, before the invariants were written; the last by BMC): no bypass, refill not waiting for its line's B, store bytes not merged into the refill, store hit not marking dirty, store miss left clean, AWVALID dropped (the bug below), wrong refill beat kept; 2-way only: a hit taking the other way's word (BMC, step 9) |
 
 ## Bugs formal found that simulation missed
 
@@ -520,3 +521,28 @@ reset.
 
 **Fix:** `dmem_we_o`/`dmem_wstrb_o` and `wb_rd_we_o` are ANDed with
 `!rst_i`. X1 now proves it.
+
+### 3. Data cache: a write-back's AW dropped when the slave takes W first (2026-12-01)
+
+**Found by:** the data cache's proof (row 18), on its first unbounded run:
+A1, "AW held until AWREADY", failed.
+
+**Counterexample:** a dirty line is evicted. The slave holds AWREADY low
+and takes both W beats; on the last one the cache moves on to the refill
+(`S_AR`) and AWVALID falls, AW never taken. The write-back has no address:
+a slave waiting for it never answers B, and the line's data is lost.
+
+**Cause:** AWVALID was decoded from the write-back states
+(`S_WB_RD`, `S_WB_W`), which end when the last W beat is taken. AXI lets a
+slave take every W beat before the AW. axi_to_axil had the same shape of bug
+(fpga-coord 0014).
+
+**Why simulation missed it:** the cocotb slave (`axi_mem.py`) stalls AWREADY
+at random per cycle; holding it low through a whole line of W beats (16 at
+the SoC's shape) almost never happens.
+
+**Fix:** AWVALID is a flag set when the write-back starts and cleared when
+AW is taken, whatever the state; the address comes from a register
+(`b_line_q`, loaded at the same time). `test_dcache.test_aw_after_w`, with
+the slave option `aw_last` (AWREADY low until the burst's last W is in),
+fails on the old RTL and passes on the fix.

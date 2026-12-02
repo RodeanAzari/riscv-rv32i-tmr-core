@@ -1,0 +1,41 @@
+# The data cache (rtl/cache/dcache.sv) at tiny shapes: loads return the last
+# store to their word, the AXI master keeps the protocol -- see
+# dcache_formal.sv. 8-byte lines (2 beats), 64-byte cached region.
+#
+#   prove     2 ways x 2 sets, k-induction with the harness's invariants
+#   prove_dm  direct-mapped, 2 sets, the same
+#   pdr_dm    direct-mapped, unbounded by PDR (no invariants needed)
+#   cover     reachability: a load through the bypass, a load of A after its
+#             line was written back, a refill waiting for B of its own line,
+#             a write-back's last W taken before its AW
+
+[tasks]
+prove
+prove_dm
+pdr_dm
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+prove_dm: mode prove
+prove_dm: depth 4
+pdr_dm: mode prove
+cover: mode cover
+cover: depth 40
+
+[engines]
+prove: smtbmc yices
+prove_dm: smtbmc yices
+pdr_dm: abc pdr
+cover: smtbmc yices
+
+[script]
+read_verilog -sv -formal -DFORMAL dcache.sv dcache_formal.sv
+pdr_dm: chparam -set WAYS 1 -set BYTES 16 dcache_formal
+prove_dm: chparam -set WAYS 1 -set BYTES 16 dcache_formal
+prep -top dcache_formal
+
+[files]
+../../rtl/cache/dcache.sv
+dcache_formal.sv

@@ -21,7 +21,10 @@ offered, not as its W beats arrive, the latest AXI allows: a read that does
 not wait for the B of a write to the same address may then return the old
 data, as a real slave (MIG) can. Off by default. b_delay: each B response
 waits a further 0 to b_delay cycles (uniform), so a master's reads can
-overtake its writes by a long way. 0 by default.
+overtake its writes by a long way. 0 by default. aw_last: AWREADY stays low
+until the burst's last W beat is in, so every W beat comes before its AW
+(legal AXI, and what random stalls on a long burst almost never produce).
+Off by default.
 
 Driven and sampled at the falling edge, like axil.py: a handshake happens
 at the next rising edge when VALID and READY are both high here. The
@@ -39,7 +42,8 @@ ERR_DATA = 0xBAD0_BAD0
 
 
 class AxiMem:
-    def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0, commit_at_b=False, b_delay=0):
+    def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0, commit_at_b=False, b_delay=0,
+                 aw_last=False):
         self.dut = dut
         self.mem = mem
         self.rng = rng
@@ -47,6 +51,7 @@ class AxiMem:
         self.stall = stall
         self.commit_at_b = commit_at_b
         self.b_delay = b_delay
+        self.aw_last = aw_last
         self.cycle = 0
         self.holes = set()       # page numbers: reads and writes fail
         self.read_only = set()   # page numbers: writes fail
@@ -153,7 +158,7 @@ class AxiMem:
         aw = (self.sig("m_awaddr_o"), self.sig("m_awlen_o"),
               self.sig("m_awsize_o"), self.sig("m_awburst_o"))
         self.check_stable("AW", awvalid, aw)
-        awready = self.ready()
+        awready = self.ready() and (not self.aw_last or any(x[2] for x in self.w_early))
         d.m_awready_i.value = awready
         aw_hs = awvalid and awready
         self.prev["AW"] = (awvalid, aw, aw_hs)
