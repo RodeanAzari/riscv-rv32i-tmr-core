@@ -161,6 +161,18 @@ module arty_a7_top #(
   logic        ext_awvalid, ext_awready, ext_wvalid, ext_wready, ext_bvalid, ext_bready;
   logic        ext_arvalid, ext_arready, ext_rvalid, ext_rready;
 
+  // DDR: not yet on the board (soc DDR_EN = 0; MIG joins in the Doom
+  // build, docs/buildplan.md section 7)
+  logic [27:0] soc_ddr_araddr, soc_ddr_awaddr;
+  logic [7:0]  soc_ddr_arlen, soc_ddr_awlen;
+  logic [2:0]  soc_ddr_arsize, soc_ddr_awsize;
+  logic [1:0]  soc_ddr_arburst, soc_ddr_awburst;
+  logic [31:0] soc_ddr_wdata;
+  logic [3:0]  soc_ddr_wstrb;
+  logic        soc_ddr_arvalid, soc_ddr_rready, soc_ddr_awvalid, soc_ddr_wlast, soc_ddr_wvalid, soc_ddr_bready;
+  logic unused_ddr;
+  assign unused_ddr = ^{soc_ddr_araddr, soc_ddr_awaddr, soc_ddr_arlen, soc_ddr_awlen, soc_ddr_arsize, soc_ddr_awsize, soc_ddr_arburst, soc_ddr_awburst, soc_ddr_wdata, soc_ddr_wstrb, soc_ddr_arvalid, soc_ddr_rready, soc_ddr_awvalid, soc_ddr_wlast, soc_ddr_wvalid, soc_ddr_bready};
+
   soc #(
       .CLK_HZ    (CLK_HZ),
       .INIT_FILE (INIT_FILE),
@@ -209,6 +221,32 @@ module arty_a7_top #(
       .ext_rresp_i             (ext_rresp),
       .ext_rvalid_i            (ext_rvalid),
       .ext_rready_o            (ext_rready),
+      .clk_ddr_i               (1'b0),
+      .ddr_araddr_o            (soc_ddr_araddr),
+      .ddr_arlen_o             (soc_ddr_arlen),
+      .ddr_arsize_o            (soc_ddr_arsize),
+      .ddr_arburst_o           (soc_ddr_arburst),
+      .ddr_arvalid_o           (soc_ddr_arvalid),
+      .ddr_arready_i           (1'b0),
+      .ddr_rdata_i             ('0),
+      .ddr_rresp_i             (2'b00),
+      .ddr_rlast_i             (1'b0),
+      .ddr_rvalid_i            (1'b0),
+      .ddr_rready_o            (soc_ddr_rready),
+      .ddr_awaddr_o            (soc_ddr_awaddr),
+      .ddr_awlen_o             (soc_ddr_awlen),
+      .ddr_awsize_o            (soc_ddr_awsize),
+      .ddr_awburst_o           (soc_ddr_awburst),
+      .ddr_awvalid_o           (soc_ddr_awvalid),
+      .ddr_awready_i           (1'b0),
+      .ddr_wdata_o             (soc_ddr_wdata),
+      .ddr_wstrb_o             (soc_ddr_wstrb),
+      .ddr_wlast_o             (soc_ddr_wlast),
+      .ddr_wvalid_o            (soc_ddr_wvalid),
+      .ddr_wready_i            (1'b0),
+      .ddr_bresp_i             (2'b00),
+      .ddr_bvalid_i            (1'b0),
+      .ddr_bready_o            (soc_ddr_bready),
       .dbg_if_id_pc_o          (if_id_pc),
       .dbg_if_id_instr_o       (if_id_instr),
       .dbg_id_ex_pc_o          (id_ex_pc),

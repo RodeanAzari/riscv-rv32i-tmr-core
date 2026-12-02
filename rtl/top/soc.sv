@@ -35,6 +35,15 @@
 //                            0x2000_2FFF (the ext_* ports). Loads and stores
 //                            here hold the core until the bus answers
 //                            (core_axil_bridge.sv); RAM and I/O never do.
+//   0x8000_0000  DDR      with DDR_EN only (the Doom finale): 256 MB behind
+//                            the data cache (rtl/cache/dcache.sv), which
+//                            holds the core on a miss; the cache and the DMA
+//                            reach it through the crossbar, then the clock
+//                            crossing (rtl/bus/axi_cdc.sv) to the ddr_* AXI4
+//                            master on clk_ddr_i (MIG's ui_clk). No coherency:
+//                            software evicts the cache around DMA copies
+//                            (dcache.sv). Without DDR_EN nothing answers
+//                            there, as anywhere unmapped.
 //
 // The DMA engine's AXI4 master reaches the RAM through the core's data port
 // (port B) in the cycles the core issues no load or store: the core keeps
@@ -76,7 +85,14 @@ module soc #(
     // ext_* ports (fpga-coord 0014, P4's registers). With 0 the window
     // answers DECERR like any unmapped address, the outputs are 0 and the
     // inputs unused: the SoC is the one without the parameter.
-    parameter bit          EXT_EN    = 1'b0
+    parameter bit          EXT_EN    = 1'b0,
+    // DDR at 0x8000_0000 behind the data cache, on the ddr_* ports (Doom
+    // finale). With 0 the ports are 0 / unused and nothing is added.
+    parameter bit          DDR_EN    = 1'b0,
+    // The GEMM accelerator. With 0 (the Doom build: its block RAM goes to
+    // the image) its two slaves are left out, their windows answer DECERR,
+    // and the wx_* outputs are 0.
+    parameter bit          ACCEL_EN  = 1'b1
 ) (
     input  logic       clk_i,
     input  logic       rst_i,
@@ -124,6 +140,37 @@ module soc #(
     input  logic [1:0]  ext_rresp_i,
     input  logic        ext_rvalid_i,
     output logic        ext_rready_o,
+    // DDR (DDR_EN): an AXI4 master on clk_ddr_i, unrelated to clk_i; the
+    // address is the offset in DDR. No IDs: one read and one write at a
+    // time. Its side of the crossing is reset from rst_i (synchronized), so
+    // the board holds rst_i until the controller is ready and never resets
+    // the controller without it.
+    input  logic        clk_ddr_i,
+    output logic [27:0] ddr_araddr_o,
+    output logic [7:0]  ddr_arlen_o,
+    output logic [2:0]  ddr_arsize_o,
+    output logic [1:0]  ddr_arburst_o,
+    output logic        ddr_arvalid_o,
+    input  logic        ddr_arready_i,
+    input  logic [31:0] ddr_rdata_i,
+    input  logic [1:0]  ddr_rresp_i,
+    input  logic        ddr_rlast_i,
+    input  logic        ddr_rvalid_i,
+    output logic        ddr_rready_o,
+    output logic [27:0] ddr_awaddr_o,
+    output logic [7:0]  ddr_awlen_o,
+    output logic [2:0]  ddr_awsize_o,
+    output logic [1:0]  ddr_awburst_o,
+    output logic        ddr_awvalid_o,
+    input  logic        ddr_awready_i,
+    output logic [31:0] ddr_wdata_o,
+    output logic [3:0]  ddr_wstrb_o,
+    output logic        ddr_wlast_o,
+    output logic        ddr_wvalid_o,
+    input  logic        ddr_wready_i,
+    input  logic [1:0]  ddr_bresp_i,
+    input  logic        ddr_bvalid_i,
+    output logic        ddr_bready_o,
 
     // The core's pipeline registers and writeback, for the board top's ILA
     // (make impl ILA=1). Left open otherwise, and then trimmed.
@@ -155,6 +202,7 @@ module soc #(
   localparam logic [2:0] IO_BUSERR  = 3'd6;
   localparam logic [2:0] IO_ACLK    = 3'd7;
   localparam logic [3:0] REGION_AXI = 4'h2;
+  localparam logic [3:0] REGION_DDR = 4'h8;
   localparam int unsigned DMA_OFF_W = 12;      // the DMA's 4 KiB register window
   localparam int unsigned ACC_OFF_W = 12;      // the accelerator's, likewise
   localparam int unsigned ACC_BUF   = 16384;   // bytes per buffer (A, W, C)
@@ -322,15 +370,23 @@ module soc #(
   assign unused_addr_bits = ^{imem_addr[31:RAM_AW+2], imem_addr[1:0],
                               dmem_addr[27:RAM_AW+2], dmem_addr[1:0]};
 
-  logic io_sel, ram_sel, axi_sel;
+  logic io_sel, ram_sel, axi_sel, ddr_sel;
   assign io_sel  = (dmem_addr[31:28] == REGION_IO);
   assign ram_sel = (dmem_addr[31:28] == REGION_RAM);
   assign axi_sel = (dmem_addr[31:28] == REGION_AXI);
+  assign ddr_sel = DDR_EN && (dmem_addr[31:28] == REGION_DDR);
 
   // ---- AXI region: the core's bridge, the crossbar, the DMA engine ----
-  logic        axi_req, bus_err;
-  logic [31:0] axi_rdata;
-  assign axi_req = axi_sel && (dmem_re || dmem_we);
+  // The core waits on whichever of the bridge and the data cache holds its
+  // access; each is ready whenever it holds none, so the AND is the one
+  // that does. After reset the cache sweeps its tags (dcache.sv): with
+  // DDR_EN the core starts that many cycles later.
+  logic        axi_req, bus_err, bridge_ready, bridge_err;
+  logic        ddr_ready, ddr_err;
+  logic [31:0] axi_rdata, ddr_rdata;
+  assign axi_req    = axi_sel && (dmem_re || dmem_we);
+  assign dmem_ready = bridge_ready && ddr_ready;
+  assign bus_err    = bridge_err || ddr_err;
 
   logic [31:0] lite_awaddr, lite_araddr, lite_wdata, lite_rdata;
   logic [3:0]  lite_wstrb;
@@ -347,9 +403,9 @@ module soc #(
       .addr_i      (dmem_addr),
       .wdata_i     (dmem_wdata),
       .wstrb_i     (dmem_wstrb),
-      .ready_o     (dmem_ready),
+      .ready_o     (bridge_ready),
       .rdata_o     (axi_rdata),
-      .err_o       (bus_err),
+      .err_o       (bridge_err),
       .err_clr_i   (io_we && (dmem_addr[4:2] == IO_BUSERR)),
       .m_awaddr_o  (lite_awaddr),
       .m_awvalid_o (lite_awvalid),
@@ -380,29 +436,86 @@ module soc #(
   logic        dma_bvalid, dma_bready, dma_irq;
 
   // ---- the AXI4 interconnect ----
-  // masters: 0 the core's bridge (single beats), 1 the DMA engine
+  // masters: 0 the core's bridge (single beats), 1 the DMA engine,
+  //          2 with DDR_EN only: the data cache (line bursts)
   // slaves:  0 the RAM, through port B (0x0xxx_xxxx, aliasing as above)
   //          1 the DMA's registers (0x2000_0000-0x2000_0FFF), AXI4-Lite
   //            behind axi_to_axil
   //          2 the accelerator's registers (0x2000_1000-0x2000_1FFF), likewise
   //          3 the accelerator's buffers (0x2010_0000, four ACC_BUF slots)
+  //            (2 and 3 match nothing without ACCEL_EN: the slots stay, so
+  //            the numbers below do not move)
   //          4 with EXT_EN only: the external window (0x2000_2000-
   //            0x2000_2FFF), AXI4-Lite behind axi_to_axil, on ext_*
+  //          4, or 5 with EXT_EN, with DDR_EN only: DDR (0x8000_0000-
+  //            0x8FFF_FFFF) through the clock crossing, on ddr_*
   // anything else in the AXI region answers DECERR, and BUSERR shows it
-  localparam int unsigned  XM        = EXT_EN ? 5 : 4;   // the crossbar's slaves
+  localparam int unsigned  XN        = DDR_EN ? 3 : 2;   // the crossbar's masters
+  localparam int unsigned  XM        = 4 + int'(EXT_EN) + int'(DDR_EN);   // its slaves
+  localparam int unsigned  XS_EXT    = 4;                // slot of the external window
+  localparam int unsigned  XS_DDR    = 4 + int'(EXT_EN); // slot of DDR
+  // a mask of 0 with a base not 0 matches no address: an absent slave
+  localparam logic [31:0]  ACC_REG_MASK = ACCEL_EN ? 32'hFFFF_F000 : 32'h0;
+  localparam logic [31:0]  ACC_BUF_MASK = ACCEL_EN ? ~(32'(4 * ACC_BUF) - 32'd1) : 32'h0;
   localparam logic [127:0] XBAR_BASE4 = {32'h2010_0000, 32'h2000_1000,
                                          32'h2000_0000, 32'h0000_0000};
-  localparam logic [127:0] XBAR_MASK4 = {~(32'(4 * ACC_BUF) - 32'd1), 32'hFFFF_F000,
+  localparam logic [127:0] XBAR_MASK4 = {ACC_BUF_MASK, ACC_REG_MASK,
                                          32'hFFFF_F000, 32'hF000_0000};
-  // the five-slave map; without EXT_EN the crossbar takes the first four
-  localparam logic [159:0] XBAR_BASE5 = {32'h2000_2000, XBAR_BASE4};
-  localparam logic [159:0] XBAR_MASK5 = {32'hFFFF_F000, XBAR_MASK4};
-  localparam logic [XM*32-1:0] XBAR_BASE = XBAR_BASE5[XM*32-1:0];
-  localparam logic [XM*32-1:0] XBAR_MASK = XBAR_MASK5[XM*32-1:0];
+  // the full map, the optional slots packed down; the crossbar takes the
+  // first XM
+  localparam logic [191:0] XBAR_BASE6 = EXT_EN ? {32'h8000_0000, 32'h2000_2000, XBAR_BASE4}
+                                               : {32'h0, 32'h8000_0000, XBAR_BASE4};
+  localparam logic [191:0] XBAR_MASK6 = EXT_EN ? {32'hF000_0000, 32'hFFFF_F000, XBAR_MASK4}
+                                               : {32'h0, 32'hF000_0000, XBAR_MASK4};
+  localparam logic [XM*32-1:0] XBAR_BASE = XBAR_BASE6[XM*32-1:0];
+  localparam logic [XM*32-1:0] XBAR_MASK = XBAR_MASK6[XM*32-1:0];
 
-  logic [1:0]        xm_arready, xm_awready, xm_wready, xm_rvalid, xm_rlast, xm_bvalid;
-  logic [1:0][31:0]  xm_rdata;
-  logic [1:0][1:0]   xm_rresp, xm_bresp;
+  // the crossbar's master side, slot m for master m
+  logic [XN-1:0][31:0] xm_araddr, xm_awaddr, xm_wdata;
+  logic [XN-1:0][7:0]  xm_arlen, xm_awlen;
+  logic [XN-1:0][2:0]  xm_arsize, xm_awsize;
+  logic [XN-1:0][1:0]  xm_arburst, xm_awburst;
+  logic [XN-1:0][3:0]  xm_wstrb;
+  logic [XN-1:0]       xm_arvalid, xm_awvalid, xm_wlast, xm_wvalid, xm_rready, xm_bready;
+  logic [XN-1:0]       xm_arready, xm_awready, xm_wready, xm_rvalid, xm_rlast, xm_bvalid;
+  logic [XN-1:0][31:0] xm_rdata;
+  logic [XN-1:0][1:0]  xm_rresp, xm_bresp;
+
+  // master 0, the bridge: AXI4-Lite, so single full-width INCR beats, WLAST high
+  assign xm_araddr[0]  = lite_araddr;
+  assign xm_arlen[0]   = 8'd0;
+  assign xm_arsize[0]  = 3'd2;
+  assign xm_arburst[0] = 2'b01;
+  assign xm_arvalid[0] = lite_arvalid;
+  assign xm_rready[0]  = lite_rready;
+  assign xm_awaddr[0]  = lite_awaddr;
+  assign xm_awlen[0]   = 8'd0;
+  assign xm_awsize[0]  = 3'd2;
+  assign xm_awburst[0] = 2'b01;
+  assign xm_awvalid[0] = lite_awvalid;
+  assign xm_wdata[0]   = lite_wdata;
+  assign xm_wstrb[0]   = lite_wstrb;
+  assign xm_wlast[0]   = 1'b1;
+  assign xm_wvalid[0]  = lite_wvalid;
+  assign xm_bready[0]  = lite_bready;
+  // master 1, the DMA engine
+  assign xm_araddr[1]  = dma_araddr;
+  assign xm_arlen[1]   = dma_arlen;
+  assign xm_arsize[1]  = dma_arsize;
+  assign xm_arburst[1] = dma_arburst;
+  assign xm_arvalid[1] = dma_arvalid;
+  assign xm_rready[1]  = dma_rready;
+  assign xm_awaddr[1]  = dma_awaddr;
+  assign xm_awlen[1]   = dma_awlen;
+  assign xm_awsize[1]  = dma_awsize;
+  assign xm_awburst[1] = dma_awburst;
+  assign xm_awvalid[1] = dma_awvalid;
+  assign xm_wdata[1]   = dma_wdata;
+  assign xm_wstrb[1]   = dma_wstrb;
+  assign xm_wlast[1]   = dma_wlast;
+  assign xm_wvalid[1]  = dma_wvalid;
+  assign xm_bready[1]  = dma_bready;
+  // master 2 (DDR_EN), the data cache: assigned in g_ddr below
 
   logic [31:0] xram_araddr, xram_awaddr, xram_wdata, xram_rdata;
   logic [7:0]  xram_arlen, xram_awlen;
@@ -453,7 +566,7 @@ module soc #(
   // its formal-only ports serve tb/formal/axi_xbar_formal.sv, not this top
   /* verilator lint_off PINCONNECTEMPTY */
   axi_xbar #(
-      .N      (2),
+      .N      (XN),
       .M      (XM),
       .S_BASE (XBAR_BASE),
       .S_MASK (XBAR_MASK)
@@ -465,32 +578,31 @@ module soc #(
       .f_wb_o      (),
       .f_wl_o      (),
 `endif
-      // the bridge is AXI4-Lite: single full-width INCR beats, WLAST high
-      .m_araddr_i  ({dma_araddr,  lite_araddr}),
-      .m_arlen_i   ({dma_arlen,   8'd0}),
-      .m_arsize_i  ({dma_arsize,  3'd2}),
-      .m_arburst_i ({dma_arburst, 2'b01}),
-      .m_arvalid_i ({dma_arvalid, lite_arvalid}),
+      .m_araddr_i  (xm_araddr),
+      .m_arlen_i   (xm_arlen),
+      .m_arsize_i  (xm_arsize),
+      .m_arburst_i (xm_arburst),
+      .m_arvalid_i (xm_arvalid),
       .m_arready_o (xm_arready),
       .m_rdata_o   (xm_rdata),
       .m_rresp_o   (xm_rresp),
       .m_rlast_o   (xm_rlast),
       .m_rvalid_o  (xm_rvalid),
-      .m_rready_i  ({dma_rready,  lite_rready}),
-      .m_awaddr_i  ({dma_awaddr,  lite_awaddr}),
-      .m_awlen_i   ({dma_awlen,   8'd0}),
-      .m_awsize_i  ({dma_awsize,  3'd2}),
-      .m_awburst_i ({dma_awburst, 2'b01}),
-      .m_awvalid_i ({dma_awvalid, lite_awvalid}),
+      .m_rready_i  (xm_rready),
+      .m_awaddr_i  (xm_awaddr),
+      .m_awlen_i   (xm_awlen),
+      .m_awsize_i  (xm_awsize),
+      .m_awburst_i (xm_awburst),
+      .m_awvalid_i (xm_awvalid),
       .m_awready_o (xm_awready),
-      .m_wdata_i   ({dma_wdata,   lite_wdata}),
-      .m_wstrb_i   ({dma_wstrb,   lite_wstrb}),
-      .m_wlast_i   ({dma_wlast,   1'b1}),
-      .m_wvalid_i  ({dma_wvalid,  lite_wvalid}),
+      .m_wdata_i   (xm_wdata),
+      .m_wstrb_i   (xm_wstrb),
+      .m_wlast_i   (xm_wlast),
+      .m_wvalid_i  (xm_wvalid),
       .m_wready_o  (xm_wready),
       .m_bresp_o   (xm_bresp),
       .m_bvalid_o  (xm_bvalid),
-      .m_bready_i  ({dma_bready,  lite_bready}),
+      .m_bready_i  (xm_bready),
       .s_araddr_o  (xs_araddr),
       .s_arlen_o   (xs_arlen),
       .s_arsize_o  (xs_arsize),
@@ -525,25 +637,30 @@ module soc #(
   assign {xbuf_arsize, xacc_arsize, xreg_arsize, xram_arsize} = xs_arsize[3:0];
   assign {xbuf_arburst, xacc_arburst, xreg_arburst, xram_arburst} = xs_arburst[3:0];
   assign {xbuf_arvalid, xacc_arvalid, xreg_arvalid, xram_arvalid} = xs_arvalid[3:0];
-  assign xs_arready[3:0] = {xbuf_arready, xacc_arready, xreg_arready, xram_arready};
-  assign xs_rdata[3:0] = {xbuf_rdata, xacc_rdata, xreg_rdata, xram_rdata};
-  assign xs_rresp[3:0] = {xbuf_rresp, xacc_rresp, xreg_rresp, xram_rresp};
-  assign xs_rlast[3:0] = {xbuf_rlast, xacc_rlast, xreg_rlast, xram_rlast};
-  assign xs_rvalid[3:0] = {xbuf_rvalid, xacc_rvalid, xreg_rvalid, xram_rvalid};
+  // Without ACCEL_EN the accelerator's two slots answer nothing (their
+  // windows match no address, so the crossbar never selects them) and
+  // nothing reads its outputs, so synthesis trims it whole. The instance
+  // stays, so its hierarchical name (u_accel) is the same in every build.
+  localparam bit AE = ACCEL_EN;
+  assign xs_arready[3:0] = {xbuf_arready & AE, xacc_arready & AE, xreg_arready, xram_arready};
+  assign xs_rdata[3:0] = {xbuf_rdata & {32{AE}}, xacc_rdata & {32{AE}}, xreg_rdata, xram_rdata};
+  assign xs_rresp[3:0] = {xbuf_rresp & {2{AE}}, xacc_rresp & {2{AE}}, xreg_rresp, xram_rresp};
+  assign xs_rlast[3:0] = {xbuf_rlast & AE, xacc_rlast & AE, xreg_rlast, xram_rlast};
+  assign xs_rvalid[3:0] = {xbuf_rvalid & AE, xacc_rvalid & AE, xreg_rvalid, xram_rvalid};
   assign {xbuf_rready, xacc_rready, xreg_rready, xram_rready} = xs_rready[3:0];
   assign {xbuf_awaddr, xacc_awaddr, xreg_awaddr, xram_awaddr} = xs_awaddr[3:0];
   assign {xbuf_awlen, xacc_awlen, xreg_awlen, xram_awlen} = xs_awlen[3:0];
   assign {xbuf_awsize, xacc_awsize, xreg_awsize, xram_awsize} = xs_awsize[3:0];
   assign {xbuf_awburst, xacc_awburst, xreg_awburst, xram_awburst} = xs_awburst[3:0];
   assign {xbuf_awvalid, xacc_awvalid, xreg_awvalid, xram_awvalid} = xs_awvalid[3:0];
-  assign xs_awready[3:0] = {xbuf_awready, xacc_awready, xreg_awready, xram_awready};
+  assign xs_awready[3:0] = {xbuf_awready & AE, xacc_awready & AE, xreg_awready, xram_awready};
   assign {xbuf_wdata, xacc_wdata, xreg_wdata, xram_wdata} = xs_wdata[3:0];
   assign {xbuf_wstrb, xacc_wstrb, xreg_wstrb, xram_wstrb} = xs_wstrb[3:0];
   assign {xbuf_wlast, xacc_wlast, xreg_wlast, xram_wlast} = xs_wlast[3:0];
   assign {xbuf_wvalid, xacc_wvalid, xreg_wvalid, xram_wvalid} = xs_wvalid[3:0];
-  assign xs_wready[3:0] = {xbuf_wready, xacc_wready, xreg_wready, xram_wready};
-  assign xs_bresp[3:0] = {xbuf_bresp, xacc_bresp, xreg_bresp, xram_bresp};
-  assign xs_bvalid[3:0] = {xbuf_bvalid, xacc_bvalid, xreg_bvalid, xram_bvalid};
+  assign xs_wready[3:0] = {xbuf_wready & AE, xacc_wready & AE, xreg_wready, xram_wready};
+  assign xs_bresp[3:0] = {xbuf_bresp & {2{AE}}, xacc_bresp & {2{AE}}, xreg_bresp, xram_bresp};
+  assign xs_bvalid[3:0] = {xbuf_bvalid & AE, xacc_bvalid & AE, xreg_bvalid, xram_bvalid};
   assign {xbuf_bready, xacc_bready, xreg_bready, xram_bready} = xs_bready[3:0];
 
   assign lite_arready = xm_arready[0];
@@ -563,6 +680,9 @@ module soc #(
   assign dma_rlast    = xm_rlast[1];
   assign dma_bvalid   = xm_bvalid[1];
   assign dma_bresp    = xm_bresp[1];
+  // master 0 is AXI4-Lite: no RLAST
+  logic unused_lite_rlast;
+  assign unused_lite_rlast = xm_rlast[0];
 
   // slave 1: the DMA's AXI4-Lite registers
   logic [31:0] reg_awaddr, reg_araddr, reg_wdata, reg_rdata;
@@ -680,8 +800,7 @@ module soc #(
   // rest); the bridge's single beats need no RLAST. The interrupt is unused:
   // the core has none.
   logic unused_axi;
-  assign unused_axi = ^{reg_awaddr[31:DMA_OFF_W], reg_araddr[31:DMA_OFF_W], dma_irq,
-                        xm_rlast[0]};
+  assign unused_axi = ^{reg_awaddr[31:DMA_OFF_W], reg_araddr[31:DMA_OFF_W], dma_irq};
 
   // slaves 2 and 3: the GEMM accelerator, registers (AXI4-Lite, behind its
   // own converter) and buffers (AXI4)
@@ -785,6 +904,11 @@ module soc #(
 
   assign accel_rst = rst_i || aclk_hold;
 
+  logic         wx_start, wx_valid;
+  logic [15:0]  wx_kt, wx_nt, wx_pad;
+  logic [3:0]   wx_row;
+  logic [127:0] wx_w;
+
   gemm_accel #(
       .ROWS      (16),
       .COLS      (16),
@@ -838,15 +962,23 @@ module soc #(
       .d_bresp_o   (xbuf_bresp),
       .d_bvalid_o  (xbuf_bvalid),
       .d_bready_i  (xbuf_bready),
-      .wx_start_o  (wx_start_o),
-      .wx_valid_o  (wx_valid_o),
-      .wx_kt_o     (wx_kt_o),
-      .wx_nt_o     (wx_nt_o),
-      .wx_row_o    (wx_row_o),
-      .wx_pad_o    (wx_pad_o),
-      .wx_w_o      (wx_w_o),
+      .wx_start_o  (wx_start),
+      .wx_valid_o  (wx_valid),
+      .wx_kt_o     (wx_kt),
+      .wx_nt_o     (wx_nt),
+      .wx_row_o    (wx_row),
+      .wx_pad_o    (wx_pad),
+      .wx_w_o      (wx_w),
       .wx_w_i      (wx_w_i)
   );
+
+  assign wx_start_o = wx_start & AE;
+  assign wx_valid_o = wx_valid & AE;
+  assign wx_kt_o    = wx_kt & {16{AE}};
+  assign wx_nt_o    = wx_nt & {16{AE}};
+  assign wx_row_o   = wx_row & {4{AE}};
+  assign wx_pad_o   = wx_pad & {16{AE}};
+  assign wx_w_o     = wx_w & {128{AE}};
 
   logic unused_acc;
   assign unused_acc = ^{acc_awaddr[31:ACC_OFF_W], acc_araddr[31:ACC_OFF_W]};
@@ -868,31 +1000,31 @@ module soc #(
         .f_w_done_o  (),
         /* verilator lint_on PINCONNECTEMPTY */
 `endif
-        .s_araddr_i  (xs_araddr[XM-1]),
-        .s_arlen_i   (xs_arlen[XM-1]),
-        .s_arsize_i  (xs_arsize[XM-1]),
-        .s_arburst_i (xs_arburst[XM-1]),
-        .s_arvalid_i (xs_arvalid[XM-1]),
-        .s_arready_o (xs_arready[XM-1]),
-        .s_rdata_o   (xs_rdata[XM-1]),
-        .s_rresp_o   (xs_rresp[XM-1]),
-        .s_rlast_o   (xs_rlast[XM-1]),
-        .s_rvalid_o  (xs_rvalid[XM-1]),
-        .s_rready_i  (xs_rready[XM-1]),
-        .s_awaddr_i  (xs_awaddr[XM-1]),
-        .s_awlen_i   (xs_awlen[XM-1]),
-        .s_awsize_i  (xs_awsize[XM-1]),
-        .s_awburst_i (xs_awburst[XM-1]),
-        .s_awvalid_i (xs_awvalid[XM-1]),
-        .s_awready_o (xs_awready[XM-1]),
-        .s_wdata_i   (xs_wdata[XM-1]),
-        .s_wstrb_i   (xs_wstrb[XM-1]),
-        .s_wlast_i   (xs_wlast[XM-1]),
-        .s_wvalid_i  (xs_wvalid[XM-1]),
-        .s_wready_o  (xs_wready[XM-1]),
-        .s_bresp_o   (xs_bresp[XM-1]),
-        .s_bvalid_o  (xs_bvalid[XM-1]),
-        .s_bready_i  (xs_bready[XM-1]),
+        .s_araddr_i  (xs_araddr[XS_EXT]),
+        .s_arlen_i   (xs_arlen[XS_EXT]),
+        .s_arsize_i  (xs_arsize[XS_EXT]),
+        .s_arburst_i (xs_arburst[XS_EXT]),
+        .s_arvalid_i (xs_arvalid[XS_EXT]),
+        .s_arready_o (xs_arready[XS_EXT]),
+        .s_rdata_o   (xs_rdata[XS_EXT]),
+        .s_rresp_o   (xs_rresp[XS_EXT]),
+        .s_rlast_o   (xs_rlast[XS_EXT]),
+        .s_rvalid_o  (xs_rvalid[XS_EXT]),
+        .s_rready_i  (xs_rready[XS_EXT]),
+        .s_awaddr_i  (xs_awaddr[XS_EXT]),
+        .s_awlen_i   (xs_awlen[XS_EXT]),
+        .s_awsize_i  (xs_awsize[XS_EXT]),
+        .s_awburst_i (xs_awburst[XS_EXT]),
+        .s_awvalid_i (xs_awvalid[XS_EXT]),
+        .s_awready_o (xs_awready[XS_EXT]),
+        .s_wdata_i   (xs_wdata[XS_EXT]),
+        .s_wstrb_i   (xs_wstrb[XS_EXT]),
+        .s_wlast_i   (xs_wlast[XS_EXT]),
+        .s_wvalid_i  (xs_wvalid[XS_EXT]),
+        .s_wready_o  (xs_wready[XS_EXT]),
+        .s_bresp_o   (xs_bresp[XS_EXT]),
+        .s_bvalid_o  (xs_bvalid[XS_EXT]),
+        .s_bready_i  (xs_bready[XS_EXT]),
         .m_awaddr_o  (ext_awaddr),
         .m_awvalid_o (ext_awvalid_o),
         .m_awready_i (ext_awready_i),
@@ -930,6 +1062,171 @@ module soc #(
     logic unused_ext;
     assign unused_ext = ^{ext_awready_i, ext_wready_i, ext_bresp_i, ext_bvalid_i,
                           ext_arready_i, ext_rdata_i, ext_rresp_i, ext_rvalid_i};
+  end
+
+  // ---- DDR (DDR_EN): the data cache (master 2), DDR (slave XS_DDR) ----
+  if (DDR_EN) begin : g_ddr
+    logic ddr_req;
+    assign ddr_req = ddr_sel && (dmem_re || dmem_we);
+
+    // the shape chosen from Doom's misses (docs/measurements.md)
+    dcache #(
+        .BYTES    (32768),
+        .WAYS     (2),
+        .LINE     (64),
+        .OFFS_W   (28),
+        .AXI_BASE (32'h8000_0000)
+    ) u_dcache (
+        .clk_i       (clk_i),
+        .rst_i       (rst_i),
+        .req_i       (ddr_req),
+        .we_i        (dmem_we),
+        .addr_i      (dmem_addr),
+        .wdata_i     (dmem_wdata),
+        .wstrb_i     (dmem_wstrb),
+        .ready_o     (ddr_ready),
+        .rdata_o     (ddr_rdata),
+        .err_o       (ddr_err),
+        .err_clr_i   (io_we && (dmem_addr[4:2] == IO_BUSERR)),
+        .m_awaddr_o  (xm_awaddr[2]),
+        .m_awlen_o   (xm_awlen[2]),
+        .m_awsize_o  (xm_awsize[2]),
+        .m_awburst_o (xm_awburst[2]),
+        .m_awvalid_o (xm_awvalid[2]),
+        .m_awready_i (xm_awready[2]),
+        .m_wdata_o   (xm_wdata[2]),
+        .m_wstrb_o   (xm_wstrb[2]),
+        .m_wlast_o   (xm_wlast[2]),
+        .m_wvalid_o  (xm_wvalid[2]),
+        .m_wready_i  (xm_wready[2]),
+        .m_bresp_i   (xm_bresp[2]),
+        .m_bvalid_i  (xm_bvalid[2]),
+        .m_bready_o  (xm_bready[2]),
+        .m_araddr_o  (xm_araddr[2]),
+        .m_arlen_o   (xm_arlen[2]),
+        .m_arsize_o  (xm_arsize[2]),
+        .m_arburst_o (xm_arburst[2]),
+        .m_arvalid_o (xm_arvalid[2]),
+        .m_arready_i (xm_arready[2]),
+        .m_rdata_i   (xm_rdata[2]),
+        .m_rresp_i   (xm_rresp[2]),
+        .m_rlast_i   (xm_rlast[2]),
+        .m_rvalid_i  (xm_rvalid[2]),
+        .m_rready_o  (xm_rready[2])
+    );
+
+    // Resets of the crossing, as gemm_accel's (ARRAY_CDC): the clk_ddr_i
+    // side from rst_i through a synchronizer, and the clk_i side held until
+    // that one has been in reset, so both sides take their reset before
+    // either runs (cdc_async_fifo). While the clk_i side outlasts rst_i
+    // its READYs are held low, so nothing is pushed into a FIFO in reset.
+    logic rst_q, rst_m, rst_back, rst_s;
+    always_ff @(posedge clk_i) rst_q <= rst_i;
+    cdc_reset_sync u_rst_m (
+        .clk_i  (clk_ddr_i),
+        .arst_i (rst_q),
+        .rst_o  (rst_m)
+    );
+    cdc_reset_sync u_rst_s (
+        .clk_i  (clk_i),
+        .arst_i (rst_m),
+        .rst_o  (rst_back)
+    );
+    assign rst_s = rst_i || rst_back;
+
+    logic s_arready, s_awready, s_wready;
+    assign xs_arready[XS_DDR] = s_arready && !rst_s;
+    assign xs_awready[XS_DDR] = s_awready && !rst_s;
+    assign xs_wready[XS_DDR]  = s_wready && !rst_s;
+
+    axi_cdc #(
+        .ADDR_W      (28),
+        .BURST_DEPTH (16)
+    ) u_ddr_cdc (
+        .s_clk_i     (clk_i),
+        .s_rst_i     (rst_s),
+        .s_araddr_i  (xs_araddr[XS_DDR][27:0]),
+        .s_arlen_i   (xs_arlen[XS_DDR]),
+        .s_arsize_i  (xs_arsize[XS_DDR]),
+        .s_arburst_i (xs_arburst[XS_DDR]),
+        .s_arvalid_i (xs_arvalid[XS_DDR]),
+        .s_arready_o (s_arready),
+        .s_rdata_o   (xs_rdata[XS_DDR]),
+        .s_rresp_o   (xs_rresp[XS_DDR]),
+        .s_rlast_o   (xs_rlast[XS_DDR]),
+        .s_rvalid_o  (xs_rvalid[XS_DDR]),
+        .s_rready_i  (xs_rready[XS_DDR]),
+        .s_awaddr_i  (xs_awaddr[XS_DDR][27:0]),
+        .s_awlen_i   (xs_awlen[XS_DDR]),
+        .s_awsize_i  (xs_awsize[XS_DDR]),
+        .s_awburst_i (xs_awburst[XS_DDR]),
+        .s_awvalid_i (xs_awvalid[XS_DDR]),
+        .s_awready_o (s_awready),
+        .s_wdata_i   (xs_wdata[XS_DDR]),
+        .s_wstrb_i   (xs_wstrb[XS_DDR]),
+        .s_wlast_i   (xs_wlast[XS_DDR]),
+        .s_wvalid_i  (xs_wvalid[XS_DDR]),
+        .s_wready_o  (s_wready),
+        .s_bresp_o   (xs_bresp[XS_DDR]),
+        .s_bvalid_o  (xs_bvalid[XS_DDR]),
+        .s_bready_i  (xs_bready[XS_DDR]),
+        .m_clk_i     (clk_ddr_i),
+        .m_rst_i     (rst_m),
+        .m_araddr_o  (ddr_araddr_o),
+        .m_arlen_o   (ddr_arlen_o),
+        .m_arsize_o  (ddr_arsize_o),
+        .m_arburst_o (ddr_arburst_o),
+        .m_arvalid_o (ddr_arvalid_o),
+        .m_arready_i (ddr_arready_i),
+        .m_rdata_i   (ddr_rdata_i),
+        .m_rresp_i   (ddr_rresp_i),
+        .m_rlast_i   (ddr_rlast_i),
+        .m_rvalid_i  (ddr_rvalid_i),
+        .m_rready_o  (ddr_rready_o),
+        .m_awaddr_o  (ddr_awaddr_o),
+        .m_awlen_o   (ddr_awlen_o),
+        .m_awsize_o  (ddr_awsize_o),
+        .m_awburst_o (ddr_awburst_o),
+        .m_awvalid_o (ddr_awvalid_o),
+        .m_awready_i (ddr_awready_i),
+        .m_wdata_o   (ddr_wdata_o),
+        .m_wstrb_o   (ddr_wstrb_o),
+        .m_wlast_o   (ddr_wlast_o),
+        .m_wvalid_o  (ddr_wvalid_o),
+        .m_wready_i  (ddr_wready_i),
+        .m_bresp_i   (ddr_bresp_i),
+        .m_bvalid_i  (ddr_bvalid_i),
+        .m_bready_o  (ddr_bready_o)
+    );
+
+    // the crossbar decoded the high nibble
+    logic unused_ddr;
+    assign unused_ddr = ^{xs_araddr[XS_DDR][31:28], xs_awaddr[XS_DDR][31:28]};
+  end else begin : g_ddr_none
+    assign ddr_ready     = 1'b1;
+    assign ddr_rdata     = '0;
+    assign ddr_err       = 1'b0;
+    assign ddr_araddr_o  = '0;
+    assign ddr_arlen_o   = '0;
+    assign ddr_arsize_o  = '0;
+    assign ddr_arburst_o = '0;
+    assign ddr_arvalid_o = 1'b0;
+    assign ddr_rready_o  = 1'b0;
+    assign ddr_awaddr_o  = '0;
+    assign ddr_awlen_o   = '0;
+    assign ddr_awsize_o  = '0;
+    assign ddr_awburst_o = '0;
+    assign ddr_awvalid_o = 1'b0;
+    assign ddr_wdata_o   = '0;
+    assign ddr_wstrb_o   = '0;
+    assign ddr_wlast_o   = 1'b0;
+    assign ddr_wvalid_o  = 1'b0;
+    assign ddr_bready_o  = 1'b0;
+
+    logic unused_ddr;
+    assign unused_ddr = ^{clk_ddr_i, ddr_arready_i, ddr_rdata_i, ddr_rresp_i, ddr_rlast_i,
+                          ddr_rvalid_i, ddr_awready_i, ddr_wready_i, ddr_bresp_i,
+                          ddr_bvalid_i, ddr_sel};
   end
 
   // the DMA's way into RAM: port B when the core leaves it free
@@ -1048,17 +1345,19 @@ module soc #(
   // The selects follow the access the core takes into MEM, so they move only
   // at an edge where the core advances (dmem_ready): while an AXI access
   // holds it in MEM, EX's address is the next instruction's.
-  logic        io_rsel_q, axi_rsel_q;
+  logic        io_rsel_q, axi_rsel_q, ddr_rsel_q;
   logic [31:0] io_rdata_q;
 
   always_ff @(posedge clk_i) begin
     if (rst_i) begin
       io_rsel_q  <= 1'b0;
       axi_rsel_q <= 1'b0;
+      ddr_rsel_q <= 1'b0;
       io_rdata_q <= '0;
     end else if (dmem_ready) begin
       io_rsel_q  <= io_sel;
       axi_rsel_q <= axi_sel;
+      ddr_rsel_q <= ddr_sel;
       case (dmem_addr[4:2])
         IO_LED:     io_rdata_q <= {28'b0, led_o};
         IO_UART_ST: io_rdata_q <= {28'b0, rx_frame_err, rx_overrun, rx_valid, uart_ready};
@@ -1072,6 +1371,7 @@ module soc #(
     end
   end
 
-  assign dmem_rdata = axi_rsel_q ? axi_rdata : io_rsel_q ? io_rdata_q : ram_rdata;
+  assign dmem_rdata = axi_rsel_q ? axi_rdata : ddr_rsel_q ? ddr_rdata
+                    : io_rsel_q ? io_rdata_q : ram_rdata;
 
 endmodule

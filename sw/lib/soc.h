@@ -3,6 +3,7 @@
  *   0x0000_0000  RAM, 32 KiB: the bootloader below BOOT_END, programs above
  *   0x1000_0000  I/O registers
  *   0x2000_0000  AXI region: the DMA engine, the GEMM accelerator
+ *   0x8000_0000  DDR, 256 MB, behind the data cache (soc DDR_EN builds only)
  */
 #ifndef SOC_H
 #define SOC_H
@@ -26,6 +27,7 @@
 #define GEMM_BASE 0x20001000u        /* the GEMM accelerator's registers (sw/lib/gemm.h) */
 #define SOC_EXT_BASE 0x20002000u     /* the external window, 4 KiB (soc EXT_EN; DECERR without) */
 #define GEMM_BUF  0x20100000u        /* its buffers: A, W, C */
+#define DDR_BASE  0x80000000u        /* DDR (soc DDR_EN; sw/doom/doom_soc.h the same) */
 
 #define UART_TX_READY 1u
 #define UART_RX_VALID 2u

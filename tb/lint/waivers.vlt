@@ -11,3 +11,8 @@ lint_off -rule UNUSEDPARAM -file "*sw/dma-engine/rtl/dmaeng_pkg.sv"
 // point of the second synchronizer, not a mixed reset style; waived for that
 // signal only.
 lint_off -rule SYNCASYNCNET -file "*rtl/cdc/cdc_reset_sync.sv" -match "*g_rst_cdc.u_rst_a.sync_q*"
+
+// DDR_EN = 1: the same round trip for the DDR clock crossing (soc's
+// u_rst_m, the clk_ddr_i side's reset, is also u_rst_s's asynchronous
+// source). Waived for that signal only.
+lint_off -rule SYNCASYNCNET -file "*rtl/cdc/cdc_reset_sync.sv" -match "*g_ddr.u_rst_m.sync_q*"

@@ -179,6 +179,24 @@ Only the facts that are not obvious from reading it:
   written out (generated once, XDC has no loops), checked by
   `syn/axi_cdc_check.tcl`; patterns `*u_ar/...` etc., so no other `u_ar`
   with a `u_wptr_sync` may join the SoC.
+- **DDR on the SoC** (`soc.sv` `DDR_EN`, Doom step 3): region 0x8 → `dcache`
+  → crossbar master 2 → slave 4 (5 with `EXT_EN`) at 0x8000_0000 →
+  `axi_cdc` → `ddr_*` (28-bit offset) on `clk_ddr_i`. `dmem_ready` is the
+  bridge's AND the cache's: each is high whenever it holds no access, so
+  the cache's tag sweep after reset (256 cycles) holds the core at boot.
+  The crossing's resets are gemm_accel's round trip (far side from `rst_i`
+  through `cdc_reset_sync`, near side held until the far side has been in
+  reset, its READYs low meanwhile; lint waiver for `g_ddr.u_rst_m`). The
+  board must hold `rst_i` until MIG is calibrated: the SoC never resets the
+  far side alone. `ACCEL_EN = 0` (Doom's build) keeps `u_accel` in the RTL,
+  since `asic_soc.yaml`, `gui_view.tcl` and two tests name that path, and
+  makes it unreachable: its windows get mask 0 (matches nothing), its
+  responses and `wx_*` are ANDed with 0, so synthesis trims it. The
+  crossbar's proof is at N = 2; N = 3 is tested (`test_axi_xbar` runs 3
+  masters, `test_ddr` the SoC's), not proven.
+  `test_ddr` (`soc_ddr`: `DDR_EN`, `ACCEL_EN = 0`) runs `sw/apps/ddrtest.c`
+  against `axi_mem.py` (`prefix="ddr_"`) on its own clock, 30% stalls,
+  commit at B, B delayed up to 8.
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz

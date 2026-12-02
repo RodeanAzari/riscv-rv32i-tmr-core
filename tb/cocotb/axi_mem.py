@@ -29,6 +29,9 @@ Off by default.
 clk: the clock the slave runs on, dut.clk_i by default (another one when a
 clock crossing stands between the master and the slave).
 
+prefix: the master's port names are <prefix><channel>_o/i, "m_" by default
+("ddr_" for the SoC's DDR port).
+
 Driven and sampled at the falling edge, like axil.py: a handshake happens
 at the next rising edge when VALID and READY are both high here. The
 engine's AXI outputs are all flop outputs, so reading them at the falling
@@ -44,10 +47,23 @@ OKAY, SLVERR = 0, 2
 ERR_DATA = 0xBAD0_BAD0
 
 
+class _Prefixed:
+    """The DUT with its m_* ports read under another prefix."""
+
+    def __init__(self, dut, prefix):
+        self._dut = dut
+        self._prefix = prefix
+
+    def __getattr__(self, name):
+        if name.startswith("m_"):
+            name = self._prefix + name[2:]
+        return getattr(self._dut, name)
+
+
 class AxiMem:
     def __init__(self, dut, mem, rng, data_bytes=4, stall=0.0, commit_at_b=False, b_delay=0,
-                 aw_last=False, clk=None):
-        self.dut = dut
+                 aw_last=False, clk=None, prefix="m_"):
+        self.dut = dut if prefix == "m_" else _Prefixed(dut, prefix)
         self.mem = mem
         self.rng = rng
         self.nb = data_bytes
@@ -230,7 +246,8 @@ class AxiMem:
                     or self.r_beat is not None or self.b_resp is not None)
 
 
-def init_ports(dut):
+def init_ports(dut, prefix="m_"):
+    dut = dut if prefix == "m_" else _Prefixed(dut, prefix)
     for s in ("m_arready_i", "m_rvalid_i", "m_rlast_i", "m_awready_i",
               "m_wready_i", "m_bvalid_i"):
         getattr(dut, s).value = 0

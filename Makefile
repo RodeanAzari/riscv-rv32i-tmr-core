@@ -69,6 +69,8 @@ lint:
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GM_EXT=1 -GRAM_WORDS=98304 $(RTL) $(XILINX_MODELS)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GEXT_EN=1 $(RTL) $(XILINX_MODELS)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GEXT_EN=1 -GTMR=1 -DRISCV_FORMAL -DFORMAL $(RTL) $(XILINX_MODELS)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module soc -GDDR_EN=1 -GACCEL_EN=0 -GM_EXT=1 $(RTL)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module soc -GDDR_EN=1 -GEXT_EN=1 -GTMR=1 -DRISCV_FORMAL -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module riscv_core_tmr $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module riscv_core_tmr -DRISCV_FORMAL -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module riscv_core -GMEM_WAIT=1 $(RTL)
@@ -316,6 +318,18 @@ apps: $(FW_BUILD)/boot_dma_sim.hex
 # self-test saved, reached with r.
 $(FW_BUILD)/boot_dma_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/dmatest.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/dmatest.bin $@
+
+# The DDR self-test (sw/apps/dmatest.c's driver; soc DDR_EN): the data
+# cache and the DMA engine to and from DDR. For simulation
+# (tb/cocotb/test_ddr.py) the bootloader with it saved, reached with r.
+$(FW_BUILD)/apps/ddrtest.elf: sw/apps/ddrtest.c sw/lib/dma.c sw/lib/dma.h $(DMA_INC)/dmaeng_regs.h $(APP_DEPS)
+	@mkdir -p $(@D)
+	$(RISCV_PREFIX)gcc $(APP_CFLAGS) -I$(DMA_INC) -o $@ sw/app/crt0.S sw/lib/io.c sw/lib/dma.c $< -lgcc
+
+apps: $(FW_BUILD)/boot_ddr_sim.hex
+
+$(FW_BUILD)/boot_ddr_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/ddrtest.bin scripts/mkimage.py
+	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/ddrtest.bin $@
 
 # For simulation (tb/cocotb/test_ext.py): the bootloader with the external
 # window's self-test (sw/apps/exttest.c; soc EXT_EN, fpga-coord 0014) saved,

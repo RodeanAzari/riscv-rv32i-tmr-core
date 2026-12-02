@@ -58,8 +58,17 @@ module asic_top #(
   logic [31:0] n_ext_wdata;
   logic [3:0]  n_ext_wstrb;
   logic        n_ext_awvalid, n_ext_wvalid, n_ext_bready, n_ext_arvalid, n_ext_rready;
+  // DDR: not on the ASIC (soc DDR_EN = 0)
+  logic [27:0] n_ddr_araddr, n_ddr_awaddr;
+  logic [7:0]  n_ddr_arlen, n_ddr_awlen;
+  logic [2:0]  n_ddr_arsize, n_ddr_awsize;
+  logic [1:0]  n_ddr_arburst, n_ddr_awburst;
+  logic [31:0] n_ddr_wdata;
+  logic [3:0]  n_ddr_wstrb;
+  logic        n_ddr_arvalid, n_ddr_rready, n_ddr_awvalid, n_ddr_wlast, n_ddr_wvalid, n_ddr_bready;
   logic unused;
-  assign unused = ^{n_ext_awaddr, n_ext_araddr, n_ext_wdata, n_ext_wstrb, n_ext_awvalid,
+  assign unused = ^{n_ddr_araddr, n_ddr_awaddr, n_ddr_arlen, n_ddr_awlen, n_ddr_arsize, n_ddr_awsize, n_ddr_arburst, n_ddr_awburst, n_ddr_wdata, n_ddr_wstrb, n_ddr_arvalid, n_ddr_rready, n_ddr_awvalid, n_ddr_wlast, n_ddr_wvalid, n_ddr_bready,
+                    n_ext_awaddr, n_ext_araddr, n_ext_wdata, n_ext_wstrb, n_ext_awvalid,
                     n_ext_wvalid, n_ext_bready, n_ext_arvalid, n_ext_rready, n_aclk_rst, n_drp_den, n_drp_dwe, n_drp_daddr, n_drp_di, n_wx_start, n_wx_valid, n_wx_kt, n_wx_nt, n_wx_row, n_wx_pad, n_wx_w, n_dbg_if_id_pc, n_dbg_if_id_instr, n_dbg_id_ex_pc, n_dbg_id_ex_instr, n_dbg_ex_mem_pc, n_dbg_ex_mem_instr, n_dbg_ex_mem_alu_result, n_dbg_mem_wb_pc, n_dbg_mem_wb_instr, n_dbg_wb_rd_we, n_dbg_wb_rd_addr, n_dbg_wb_rd_wdata};
 
   cdc_reset_sync #(.STAGES (2)) u_rst (
@@ -110,6 +119,32 @@ module asic_top #(
       .ext_rresp_i             (2'b00),
       .ext_rvalid_i            (1'b0),
       .ext_rready_o            (n_ext_rready),
+      .clk_ddr_i               (1'b0),
+      .ddr_araddr_o            (n_ddr_araddr),
+      .ddr_arlen_o             (n_ddr_arlen),
+      .ddr_arsize_o            (n_ddr_arsize),
+      .ddr_arburst_o           (n_ddr_arburst),
+      .ddr_arvalid_o           (n_ddr_arvalid),
+      .ddr_arready_i           (1'b0),
+      .ddr_rdata_i             ('0),
+      .ddr_rresp_i             (2'b00),
+      .ddr_rlast_i             (1'b0),
+      .ddr_rvalid_i            (1'b0),
+      .ddr_rready_o            (n_ddr_rready),
+      .ddr_awaddr_o            (n_ddr_awaddr),
+      .ddr_awlen_o             (n_ddr_awlen),
+      .ddr_awsize_o            (n_ddr_awsize),
+      .ddr_awburst_o           (n_ddr_awburst),
+      .ddr_awvalid_o           (n_ddr_awvalid),
+      .ddr_awready_i           (1'b0),
+      .ddr_wdata_o             (n_ddr_wdata),
+      .ddr_wstrb_o             (n_ddr_wstrb),
+      .ddr_wlast_o             (n_ddr_wlast),
+      .ddr_wvalid_o            (n_ddr_wvalid),
+      .ddr_wready_i            (1'b0),
+      .ddr_bresp_i             (2'b00),
+      .ddr_bvalid_i            (1'b0),
+      .ddr_bready_o            (n_ddr_bready),
       .dbg_if_id_pc_o          (n_dbg_if_id_pc),
       .dbg_if_id_instr_o       (n_dbg_if_id_instr),
       .dbg_id_ex_pc_o          (n_dbg_id_ex_pc),
