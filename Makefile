@@ -69,6 +69,8 @@ lint:
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GM_EXT=1 -GRAM_WORDS=98304 $(RTL) $(XILINX_MODELS)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GEXT_EN=1 $(RTL) $(XILINX_MODELS)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_top -GEXT_EN=1 -GTMR=1 -DRISCV_FORMAL -DFORMAL $(RTL) $(XILINX_MODELS)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_ddr_top $(RTL) $(XILINX_MODELS)
+	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module arty_a7_ddr_top -DRISCV_FORMAL -DFORMAL $(RTL) $(XILINX_MODELS)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module soc -GDDR_EN=1 -GACCEL_EN=0 -GM_EXT=1 $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module soc -GDDR_EN=1 -GEXT_EN=1 -GTMR=1 -DRISCV_FORMAL -DFORMAL $(RTL)
 	verilator --lint-only -Wall $(LINT_WAIVERS) --top-module riscv_core_tmr $(RTL)
@@ -330,6 +332,13 @@ apps: $(FW_BUILD)/boot_ddr_sim.hex
 
 $(FW_BUILD)/boot_ddr_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/ddrtest.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/ddrtest.bin $@
+
+# The bootloader for the DDR build (make impl DDR=1, rtl/top/arty_a7_ddr_top.sv):
+# the same source, told the RAM's size, 384 KiB.
+DDR_RAM_END := 0x60000u
+$(FW_BUILD)/boot_ddr.elf: sw/boot/boot.c sw/boot/crt0.S sw/boot/link.ld sw/lib/soc.h
+	@mkdir -p $(FW_BUILD)
+	$(RISCV_PREFIX)gcc $(BOOT_CFLAGS) -DRAM_END=$(DDR_RAM_END) -o $@ sw/boot/crt0.S sw/boot/boot.c
 
 # For simulation (tb/cocotb/test_ext.py): the bootloader with the external
 # window's self-test (sw/apps/exttest.c; soc EXT_EN, fpga-coord 0014) saved,
@@ -818,17 +827,21 @@ BIT := syn/build/board/arty_a7_top.bit
 # *_board[_tmr][_m]_cdc.*. LLM=1 gives the RAM 384 KiB for the tiny-LLM
 # demo (sw/llm/; with M=1), its own bootloader, reports *_llm.*. EXT=1 adds
 # the SoC's external window (EXT_EN, fpga-coord 0014) with a 16-word register
-# file on it, reports *_ext.*.
+# file on it, reports *_ext.*. DDR=1 is the Doom build, a top of its own
+# (rtl/top/arty_a7_ddr_top.sv: RV32IM, DDR3L through MIG behind the data
+# cache, no accelerator, 384 KiB of RAM, its own bootloader; needs make mig
+# first), reports *_board_ddr.*; no other option applies.
 LLM      ?= 0
 EXT      ?= 0
-FW_IMAGE ?= $(FW_BUILD)/$(if $(filter 1,$(LLM)),boot_llm,boot).hex
+DDR      ?= 0
+FW_IMAGE ?= $(FW_BUILD)/$(if $(filter 1,$(LLM)),boot_llm,$(if $(filter 1,$(DDR)),boot_ddr,boot)).hex
 ILA      ?= 0
 TMR      ?= 0
 CDC      ?= 0
 
 impl: $(FW_IMAGE)
 	$(VIVADO) -mode batch -nojournal -notrace \
-		-source syn/impl_arty.tcl -tclargs $(PART) $(FW_IMAGE) $(ILA) $(TMR) $(M) $(CDC) $(LLM) $(EXT)
+		-source syn/impl_arty.tcl -tclargs $(PART) $(FW_IMAGE) $(ILA) $(TMR) $(M) $(CDC) $(LLM) $(EXT) $(DDR)
 
 # Two routes, picked per session (docs/vivado-setup.md section 6). If the Arty
 # is attached to WSL with usbipd-win (FTDI 0403:6010 visible here), program it

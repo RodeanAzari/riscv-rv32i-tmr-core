@@ -1,6 +1,6 @@
 # Board-level synthesis, implementation and bitstream for the Arty A7-100T.
 #
-#   vivado -mode batch -source syn/impl_arty.tcl -tclargs <part> <hex> [ila] [tmr] [m] [cdc] [llm] [ext]
+#   vivado -mode batch -source syn/impl_arty.tcl -tclargs <part> <hex> [ila] [tmr] [m] [cdc] [llm] [ext] [ddr]
 #
 # Top: rtl/top/arty_a7_top.sv, pins in constr/arty_a7.xdc, the RAM loaded
 # from <hex> (sw/build/hello.hex, from `make fw`). Unlike synth_ooc.tcl this
@@ -45,9 +45,22 @@ set ram_words [expr {$llm ? 98304 : 8192}]
 # 16-word register file on it (rtl/periph/axil_regfile.sv), reports *_ext.*
 set ext  [expr {[lindex $argv 7] eq "1"}]
 if {$ext} { set sfx "${sfx}_ext" }
+# ddr = 1: the Doom build, a top of its own (rtl/top/arty_a7_ddr_top.sv):
+# RV32IM, DDR3L through MIG (the IP from make mig) behind the data cache,
+# no accelerator, 384 KiB of RAM; reports *_board_ddr.*. The checks after
+# routing then cover the crossings between the core clock and MIG's
+# ui_clk, as cdc = 1 does for the array's. None of the other options apply.
+set ddr  [expr {[lindex $argv 8] eq "1"}]
+if {$ddr} {
+    if {$ila || $tmr || $m || $cdc || $llm || $ext} {
+        error "ddr = 1 is a build of its own: no ila, tmr, m, cdc, llm or ext (it is RV32IM already)"
+    }
+    set sfx _board_ddr
+    set ram_words 98304
+}
 if {$part eq ""} { set part xc7a100tcsg324-1 }
 
-set top     arty_a7_top
+set top     [expr {$ddr ? "arty_a7_ddr_top" : "arty_a7_top"}]
 set repo    [file normalize [file join [file dirname [info script]] ..]]
 set rundir  [file join $repo syn build board]
 set reports [expr {$ila ? [file join $rundir ila_reports] : [file join $repo docs reports]}]
@@ -84,9 +97,31 @@ set sv [concat [list [file join $repo sw dma-engine rtl dmaeng_pkg.sv]] $sv]
 read_verilog -sv $sv
 read_xdc [file join $repo constr arty_a7.xdc]
 
+if {$ddr} {
+    # MIG as make mig generated and synthesized it: its netlist, and its
+    # constraints, which place the DDR3L's pins
+    set xci [file join $repo syn build mig proj mig.srcs sources_1 ip mig_ddr mig_ddr.xci]
+    if {![file exists $xci]} { error "no MIG IP at $xci -- run make mig first" }
+    read_ip $xci
+    synth_design -top $top -part $part -generic "INIT_FILE=\"$hex\"" \
+        -generic "RAM_WORDS=$ram_words"
+    # name synthesized cells, so after synthesis
+    read_xdc [file join $repo constr axi_cdc.xdc]
+    read_xdc [file join $repo constr arty_a7_ddr.xdc]
+    source [file join $repo syn axi_cdc_check.tcl]
+    foreach {pat n} {*g_ddr.u_rst_m/sync_q_reg*/PRE 2 *g_ddr.u_rst_s/sync_q_reg*/PRE 2} {
+        if {[llength [get_pins -hier -filter "NAME =~ $pat"]] != $n} {
+            error "arty_a7_ddr.xdc: expected $n pins matching $pat"
+        }
+    }
+    if {[llength [get_pins -quiet {rst_req_q_reg[0]/D}]] != 1} {
+        error "arty_a7_ddr.xdc: no rst_req_q_reg\[0\]/D"
+    }
+} else {
 synth_design -top $top -part $part -generic "INIT_FILE=\"$hex\"" -generic "ILA=$ila" \
     -generic "TMR=$tmr" -generic "M_EXT=$m" -generic "ARRAY_CDC=$cdc" \
     -generic "RAM_WORDS=$ram_words" -generic "EXT_EN=$ext"
+}
 if {$cdc} {
     # names synthesized cells, so after synthesis (implementation uses it)
     read_xdc [file join $repo constr accel_cdc.xdc]
@@ -147,12 +182,13 @@ report_utilization    -file [file join $reports utilization$sfx.rpt]
 report_timing_summary -file [file join $reports timing$sfx.rpt]
 
 set unexcepted 0
-if {$cdc} {
+if {$cdc || $ddr} {
     report_cdc -details           -file [file join $reports cdc$sfx.rpt]
     report_bus_skew               -file [file join $reports bus_skew$sfx.rpt]
     report_clock_interaction      -file [file join $reports clock_interaction$sfx.rpt]
     set cclk [get_clocks -of_objects [get_pins u_mmcm/CLKOUT0]]
-    set aclk [get_clocks -of_objects [get_pins g_array_clk.u_mmcm_array/CLKOUT0]]
+    # the other side: the array's clock, or MIG's user clock
+    set aclk [get_clocks -of_objects [get_pins [expr {$ddr ? "u_mig/ui_clk" : "g_array_clk.u_mmcm_array/CLKOUT0"}]]]
     set crossing 0
     foreach {from to} [list $cclk $aclk $aclk $cclk] {
         foreach p [get_timing_paths -from $from -to $to -delay_type max \
@@ -199,7 +235,11 @@ foreach {label group total} [list \
 set fh [open [file join $reports summary$sfx.txt] w]
 foreach out [list stdout $fh] {
     puts $out ""
+    if {$ddr} {
+        puts $out "=== arty_a7_ddr_top (RV32IM core + [expr {$ram_words * 4 / 1024}] KiB RAM + data cache + DDR3L via MIG + DMA + LED + UART, no accelerator), board-level, post-route ==="
+    } else {
     puts $out "=== arty_a7_top ([expr {$tmr ? "TMR core" : "core"}] + [expr {$ram_words * 4 / 1024}] KiB RAM + LED + UART[expr {$ila ? " + ILA" : ""}][expr {$ext ? " + external window (16-word regfile)" : ""}]), board-level, post-route ==="
+    }
     puts $out [format "part            %s" $part]
     puts $out [format "core clock      %s, %.3f ns (%.1f MHz), MMCM from 100 MHz" \
                [get_property NAME $clk] $period [expr {1000.0/$period}]]
@@ -210,6 +250,12 @@ foreach out [list stdout $fh] {
     puts $out [format "worst hold      %.3f ns (all clocks)" $hold]
     if {$post_route_phys_opt} {
         puts $out "post-route      phys_opt_design (route alone left setup slack negative)"
+    }
+    if {$ddr} {
+        puts $out [format "DDR user clock  %s, %.3f ns, MIG's ui_clk (its PLL from the core clock)" \
+                   [get_property NAME $aclk] [get_property PERIOD $aclk]]
+        puts $out [format "crossings       %d timed paths between the clocks, %d without an exception" \
+                   $crossing $unexcepted]
     }
     if {$cdc} {
         puts $out [format "array clock     %s, %.3f ns, its own MMCM from 100 MHz" \
@@ -236,7 +282,7 @@ foreach out [list stdout $fh] {
 close $fh
 
 if {$unexcepted > 0} {
-    error "$unexcepted paths cross between the core and array clocks without an exception (constr/accel_cdc.xdc) -- no bitstream written"
+    error "$unexcepted paths cross between the core clock and [get_property NAME $aclk] without an exception ([expr {$ddr ? "constr/axi_cdc.xdc, arty_a7_ddr.xdc" : "constr/accel_cdc.xdc"}]) -- no bitstream written"
 }
 if {$worst < 0 || $hold < 0} {
     error "timing not met (setup $worst ns, hold $hold ns) -- no bitstream written"

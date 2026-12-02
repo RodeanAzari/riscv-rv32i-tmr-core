@@ -67,6 +67,9 @@ module arty_a7_top #(
       .CLKFBIN  (clk_fb),
       .CLKFBOUT (clk_fb),
       .CLKOUT0  (clk_mmcm),
+      /* verilator lint_off PINCONNECTEMPTY */
+      .CLKOUT1  (),                  // arty_a7_ddr_top's MIG reference
+      /* verilator lint_on PINCONNECTEMPTY */
       .LOCKED   (locked),
       .PWRDWN   (1'b0),
       .RST      (1'b0)

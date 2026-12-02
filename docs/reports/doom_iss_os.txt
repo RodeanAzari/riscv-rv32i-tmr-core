@@ -1,0 +1,17 @@
+Doom's RV32IM firmware at -Os on the C ISA model, 2026-12-02, -timedemo demo1 -vclock;
+built and run by hand as make doom-iss does (DOOM_OPT=-Os, DOOM_DIR elsewhere), to choose
+the DDR build's RAM size (arty_a7_ddr_top.sv). Frames compared with -O2's sw/build/doom/iss_frames.txt.
+
+section               size         addr
+.text               205840         4096
+.rodata             101176       209936
+.data                59712   2147483648
+.bss                240152   2147543360
+image (code, read-only data, .data's copy): 366728 bytes
+
+doom_iss: exit(-1) after 29019569304 instructions
+doom_iss: 5065 frames; frames 1-5064: 5715975 instructions per frame on average, 6476539 at most
+timed 5026 gametics in 215 realtics ( fps)
+
+frames differing from -O2's: 0
+wall time on the model: 14m52.691s
