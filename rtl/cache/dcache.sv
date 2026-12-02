@@ -62,9 +62,11 @@ module dcache #(
 ) (
     input  logic        clk_i,
     input  logic        rst_i,
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
     // the state and the memories, for the harness's invariants
-    // (tb/formal/dcache_formal.sv)
+    // (tb/formal/dcache_formal.sv). Its own define, not FORMAL: simulation
+    // defines FORMAL, and must keep ram_dp (block RAM timing, and no
+    // flop-built RAMs in the SoC's builds).
     output logic [2:0]                             f_state_o,
     output logic                                   f_acc_o,
     output logic                                   f_we_o,
@@ -190,7 +192,7 @@ module dcache #(
   logic [31:0]           t_b_wdata;
 
   for (genvar w = 0; w < WAYS; w++) begin : g_way
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
     // Formal: each RAM as flops, its words on the f_ ports, ram_dp's timing
     // (port B read-first). Port A's word is the solver's when port B writes
     // that word at the same edge: a block RAM does not order the two, so the
@@ -250,7 +252,7 @@ module dcache #(
   end
 
   logic dirty_q [WAYS][SETS];
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
   for (genvar w = 0; w < WAYS; w++) begin : g_f_dirty
     for (genvar s = 0; s < SETS; s++) begin : g_set
       assign f_dirty_o[w][s] = dirty_q[w][s];
@@ -300,14 +302,14 @@ module dcache #(
       else if (state_q == S_R && m_rvalid_i && m_rlast_i)
         lru_q[q_set] <= ~vic_q[0];
     end
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
     for (genvar s = 0; s < SETS; s++) begin : g_f_lru
       assign f_lru_o[s] = lru_q[s];
     end
 `endif
   end else begin : g_one_way
     assign victim = 1'b0;
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
     assign f_lru_o = '0;
 `endif
   end
@@ -387,7 +389,7 @@ module dcache #(
       dirty_q[vic][q_set] <= we_q;
   end
 
-`ifdef FORMAL
+`ifdef DCACHE_FORMAL
   assign f_state_o    = state_q;
   assign f_acc_o      = acc_q;
   assign f_we_o       = we_q;

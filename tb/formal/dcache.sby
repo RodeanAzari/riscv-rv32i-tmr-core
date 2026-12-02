@@ -31,7 +31,7 @@ pdr_dm: abc pdr
 cover: smtbmc yices
 
 [script]
-read_verilog -sv -formal -DFORMAL dcache.sv dcache_formal.sv
+read_verilog -sv -formal -DDCACHE_FORMAL dcache.sv dcache_formal.sv
 pdr_dm: chparam -set WAYS 1 -set BYTES 16 dcache_formal
 prove_dm: chparam -set WAYS 1 -set BYTES 16 dcache_formal
 prep -top dcache_formal

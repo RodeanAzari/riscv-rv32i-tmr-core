@@ -148,10 +148,10 @@ Only the facts that are not obvious from reading it:
   first and the cache is on to the refill by then (formal found it dropping).
 - **Data cache formal** (`tb/formal/dcache.sby`, docs/formal-properties.md
   row 18): tracked word A (anyconst), the core's view `ref`, a slave holding
-  only A's DDR word and committing at B. Under `FORMAL` the RAMs are flops on
-  `f_` ports with a free word on a port A / B same-word collision (lint sees a
-  0 stand-in). **Sim compiles with `-DFORMAL` too**, so cocotb runs that
-  model, not `ram_dp`. Data compared on bit 0 of each byte (data
+  only A's DDR word and committing at B. Under `DCACHE_FORMAL` (only
+  `dcache.sby` defines it: sim defines `FORMAL` and keeps `ram_dp`) the RAMs
+  are flops on `f_` ports with a free word on a port A / B same-word
+  collision (lint sees a 0 stand-in). Data compared on bit 0 of each byte (data
   independence, argued in the harness): at 32 bits BMC took 10 min to depth
   16 and PDR did not close the 2-way shape in an hour. The 2-way shape needs
   the harness's invariants (k-induction, depth 4, seconds); PDR alone closes

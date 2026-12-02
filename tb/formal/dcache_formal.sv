@@ -8,7 +8,7 @@
 // each completed store's bytes. The slave holds only A's DDR value, ddr;
 // every other word it returns is free. A write commits at its B response,
 // the latest AXI allows, so a read of a line overtaking its write-back
-// returns the old value. Under FORMAL the cache's RAMs are flops with a free
+// returns the old value. Under DCACHE_FORMAL the cache's RAMs are flops with a free
 // word on a port A / port B same-word collision (dcache.sv), so nothing
 // proven here leans on a block RAM's collision behaviour.
 //
