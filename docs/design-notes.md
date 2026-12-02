@@ -197,6 +197,27 @@ Only the facts that are not obvious from reading it:
   `test_ddr` (`soc_ddr`: `DDR_EN`, `ACCEL_EN = 0`) runs `sw/apps/ddrtest.c`
   against `axi_mem.py` (`prefix="ddr_"`) on its own clock, 30% stalls,
   commit at B, B delayed up to 8.
+- **The board's DDR top** (`rtl/top/arty_a7_ddr_top.sv`, `make impl DDR=1`):
+  a top of its own (the DDR3L's pins are ports; a top without MIG would leave
+  them unplaced in every other build). MMCM CLKOUT0 100 MHz core, CLKOUT1
+  200 MHz MIG reference; MIG's system clock is the core clock. MIG's
+  `sys_rst` from the button and the lock; the SoC's reset also waits for
+  `init_calib_complete` (into the existing synchroniser, false-pathed in
+  `constr/arty_a7_ddr.xdc` with the two DDR reset synchronisers; FIFOs in
+  `axi_cdc.xdc`). `aresetn` one ui_clk after `ui_clk_sync_rst`, as MIG's
+  example. RAM 384 KiB: Vivado builds the RAM from 32K × 1 tiles, so sizes
+  go in 32K-word steps (416 KiB took 128 tiles, over budget with the
+  cache's 8); Doom builds at `-Os` to fit. Timing: the cache's hit is
+  registered (below), and this build alone places and routes with
+  `ExtraTimingOpt` / `AggressiveExplore`; +0.039 ns, worst path the core's
+  data address into RAM port B, the known lever.
+- **The cache's registered hit** (2026-12-02): with the compare in the cycle
+  that decides `ready_o`, the board build failed by 2.3 ns: tag RAM output →
+  compare → `dmem_ready` (fanout 330: every pipeline enable) → the RAM's
+  write enables. Now a lookup cycle registers hit, way, word (bypass
+  included), victim, its tag and dirty bit, with `ready_o` low; the next
+  cycle answers from flops. One stall cycle per hit (`test_ddr`'s walk:
+  +1 cycle per access, traffic unchanged); estimated ~8% on Doom.
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz

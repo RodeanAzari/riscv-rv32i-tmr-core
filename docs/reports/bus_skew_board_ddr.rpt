@@ -1,13 +1,13 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date         : Wed Dec  2 02:22:47 2026
+| Date         : Wed Dec  2 14:25:21 2026
 | Host         : RodeanStation running 64-bit Ubuntu 26.04 LTS
 | Command      : report_bus_skew -file /home/rodea/riscv-rv32i-tmr-core/docs/reports/bus_skew_board_ddr.rpt
 | Design       : arty_a7_ddr_top
 | Device       : 7a100t-csg324
 | Speed File   : -1  PRODUCTION 1.23 2018-06-13
-| Design State : Physopt postRoute
+| Design State : Routed
 ---------------------------------------------------------------------------------------------------------------------------------------------
 
 Bus Skew Report
@@ -24,34 +24,34 @@ Id  Position  From                            To                              Co
 --  --------  ------------------------------  ------------------------------  ------  ---------------  ----------  ---------
 1   15        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_ar/u_wptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_ar/u_wptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              6.154       0.474      5.680
+                                                                              Slow              6.154       0.807      5.347
 2   16        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_ar/u_rptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_ar/u_rptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              5.000       0.721      4.279
+                                                                              Slow              5.000       0.486      4.514
 3   20        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_aw/u_wptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_aw/u_wptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              6.154       0.533      5.621
+                                                                              Slow              6.154       0.539      5.615
 4   21        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_aw/u_rptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_aw/u_rptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              5.000       0.440      4.560
+                                                                              Slow              5.000       0.587      4.413
 5   25        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_w/u_wptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_w/u_wptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              6.154       1.036      5.118
+                                                                              Slow              6.154       0.735      5.419
 6   26        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_w/u_rptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_w/u_rptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              5.000       0.784      4.216
+                                                                              Slow              5.000       1.279      3.721
 7   30        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_r/u_wptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_r/u_wptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              5.000       1.105      3.895
+                                                                              Slow              5.000       0.811      4.189
 8   31        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_r/u_rptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_r/u_rptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              6.154       0.845      5.309
+                                                                              Slow              6.154       0.907      5.247
 9   35        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_b/u_wptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_b/u_wptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              5.000       0.454      4.546
+                                                                              Slow              5.000       0.929      4.071
 10  36        [get_cells -of [all_fanin -startpoints_only -flat [get_pins -of [get_cells -hier -filter {NAME =~ *u_b/u_rptr_sync/sync_q_reg[0]*}] -filter {REF_PIN_NAME == D}]]]
                                               [get_cells -hier -filter {NAME =~ *u_b/u_rptr_sync/sync_q_reg[0]*}]
-                                                                              Slow              6.154       0.472      5.682
+                                                                              Slow              6.154       0.596      5.558
 
 
 2. Bus Skew Report Per Constraint
@@ -66,10 +66,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]/D
-                                                                                                            Slow         0.474      5.680
+                                                                                                            Slow         0.807      5.347
 
 
-Slack (MET) :             5.680ns  (requirement - actual skew)
+Slack (MET) :             5.347ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_ar/wbin_q_reg[1]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/D
@@ -80,10 +80,10 @@ Slack (MET) :             5.680ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            6.154ns
-  Endpoint Relative Delay:   -1.036ns
-  Reference Relative Delay:  -1.896ns
-  Relative CRPR:              0.387ns
-  Actual Bus Skew:            0.474ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:   -0.632ns
+  Reference Relative Delay:  -1.806ns
+  Relative CRPR:              0.367ns
+  Actual Bus Skew:            0.807ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -97,17 +97,13 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.630     6.735    u_soc/g_ddr.u_ddr_cdc/u_ar/clk
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/wbin_q_reg[1]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.616     6.235    u_soc/g_ddr.u_ddr_cdc/u_ar/clk
+    SLICE_X48Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/wbin_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X48Y62         FDRE (Prop_fdre_C_Q)         0.456     7.191 r  u_soc/g_ddr.u_ddr_cdc/u_ar/wbin_q_reg[1]/Q
-                         net (fo=6, routed)           0.481     7.672    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/D[1]
-    SLICE_X48Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/D
+    SLICE_X48Y76         FDRE (Prop_fdre_C_Q)         0.456     6.691 r  u_soc/g_ddr.u_ddr_cdc/u_ar/wbin_q_reg[1]/Q
+                         net (fo=6, routed)           0.879     7.570    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/D[1]
+    SLICE_X49Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -119,30 +115,26 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.505     8.547    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/ui_clk
-    SLICE_X48Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism              0.256     8.803    
-    SLICE_X48Y63         FDRE (Setup_fdre_C_D)       -0.095     8.708    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.495     8.075    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/ui_clk
+    SLICE_X49Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism              0.232     8.307    
+    SLICE_X49Y76         FDRE (Setup_fdre_C_D)       -0.105     8.202    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           7.672    
-                         clock arrival                          8.708    
+                         data arrival                           7.570    
+                         clock arrival                          8.202    
   -------------------------------------------------------------------
-                         relative delay                        -1.036    
+                         relative delay                        -0.632    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -156,17 +148,13 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.509     6.358    u_soc/g_ddr.u_ddr_cdc/u_ar/clk
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/wgray_q_reg[0]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.498     5.885    u_soc/g_ddr.u_ddr_cdc/u_ar/clk
+    SLICE_X48Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/wgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X48Y62         FDRE (Prop_fdre_C_Q)         0.337     6.695 r  u_soc/g_ddr.u_ddr_cdc/u_ar/wgray_q_reg[0]/Q
-                         net (fo=2, routed)           0.275     6.969    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/D[0]
-    SLICE_X48Y64         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]/D
+    SLICE_X48Y76         FDRE (Prop_fdre_C_Q)         0.337     6.222 r  u_soc/g_ddr.u_ddr_cdc/u_ar/wgray_q_reg[0]/Q
+                         net (fo=2, routed)           0.440     6.662    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/D[0]
+    SLICE_X50Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -178,30 +166,26 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.627     9.094    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/ui_clk
-    SLICE_X48Y64         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism             -0.256     8.838    
-    SLICE_X48Y64         FDRE (Hold_fdre_C_D)         0.028     8.866    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.612     8.593    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/ui_clk
+    SLICE_X50Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     8.361    
+    SLICE_X50Y76         FDRE (Hold_fdre_C_D)         0.107     8.468    u_soc/g_ddr.u_ddr_cdc/u_ar/u_wptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           6.969    
-                         clock arrival                          8.866    
+                         data arrival                           6.662    
+                         clock arrival                          8.468    
   -------------------------------------------------------------------
-                         relative delay                        -1.896    
+                         relative delay                        -1.806    
 
 
 
@@ -214,10 +198,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_pll_i             clk_mmcm              u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]/D
-                                                                                                            Slow         0.721      4.279
+                                                                                                            Slow         0.486      4.514
 
 
-Slack (MET) :             4.279ns  (requirement - actual skew)
+Slack (MET) :             4.514ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[0]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/D
@@ -228,10 +212,10 @@ Slack (MET) :             4.279ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            5.000ns
-  Endpoint Relative Delay:    3.660ns
-  Reference Relative Delay:   2.527ns
-  Relative CRPR:              0.412ns
-  Actual Bus Skew:            0.721ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:    3.445ns
+  Reference Relative Delay:   2.592ns
+  Relative CRPR:              0.367ns
+  Actual Bus Skew:            0.486ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -245,27 +229,23 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.627     9.094    u_soc/g_ddr.u_ddr_cdc/u_ar/ui_clk
-    SLICE_X49Y64         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[0]/C
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.612     8.593    u_soc/g_ddr.u_ddr_cdc/u_ar/ui_clk
+    SLICE_X50Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X49Y64         FDRE (Prop_fdre_C_Q)         0.456     9.550 r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[0]/Q
-                         net (fo=5, routed)           0.628    10.178    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/rgray_q[0]
-    SLICE_X47Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/D
+    SLICE_X50Y76         FDRE (Prop_fdre_C_Q)         0.518     9.111 r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[0]/Q
+                         net (fo=5, routed)           0.356     9.467    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/rgray_q[0]
+    SLICE_X48Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -277,20 +257,16 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.508     6.357    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/clk
-    SLICE_X47Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism              0.256     6.613    
-    SLICE_X47Y63         FDRE (Setup_fdre_C_D)       -0.095     6.518    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.498     5.885    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/clk
+    SLICE_X48Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism              0.232     6.117    
+    SLICE_X48Y76         FDRE (Setup_fdre_C_D)       -0.095     6.022    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                          10.178    
-                         clock arrival                          6.518    
+                         data arrival                           9.467    
+                         clock arrival                          6.022    
   -------------------------------------------------------------------
-                         relative delay                         3.660    
+                         relative delay                         3.445    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -304,27 +280,23 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.505     8.547    u_soc/g_ddr.u_ddr_cdc/u_ar/ui_clk
-    SLICE_X49Y64         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[1]/C
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.493     8.073    u_soc/g_ddr.u_ddr_cdc/u_ar/ui_clk
+    SLICE_X50Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X49Y64         FDRE (Prop_fdre_C_Q)         0.367     8.914 r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[1]/Q
-                         net (fo=5, routed)           0.261     9.175    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/rgray_q[1]
-    SLICE_X47Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]/D
+    SLICE_X50Y76         FDRE (Prop_fdre_C_Q)         0.418     8.491 r  u_soc/g_ddr.u_ddr_cdc/u_ar/rgray_q_reg[1]/Q
+                         net (fo=5, routed)           0.269     8.760    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/rgray_q[1]
+    SLICE_X51Y75         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -336,20 +308,16 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.629     6.734    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/clk
-    SLICE_X47Y63         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism             -0.256     6.478    
-    SLICE_X47Y63         FDRE (Hold_fdre_C_D)         0.170     6.648    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.612     6.231    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/clk
+    SLICE_X51Y75         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism             -0.232     5.999    
+    SLICE_X51Y75         FDRE (Hold_fdre_C_D)         0.169     6.168    u_soc/g_ddr.u_ddr_cdc/u_ar/u_rptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           9.175    
-                         clock arrival                          6.648    
+                         data arrival                           8.760    
+                         clock arrival                          6.168    
   -------------------------------------------------------------------
-                         relative delay                         2.527    
+                         relative delay                         2.592    
 
 
 
@@ -362,10 +330,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]/D
-                                                                                                            Slow         0.533      5.621
+                                                                                                            Slow         0.539      5.615
 
 
-Slack (MET) :             5.621ns  (requirement - actual skew)
+Slack (MET) :             5.615ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_aw/wbin_q_reg[1]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/D
@@ -376,10 +344,10 @@ Slack (MET) :             5.621ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            6.154ns
-  Endpoint Relative Delay:   -1.069ns
-  Reference Relative Delay:  -2.013ns
-  Relative CRPR:              0.412ns
-  Actual Bus Skew:            0.533ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:   -0.802ns
+  Reference Relative Delay:  -1.724ns
+  Relative CRPR:              0.384ns
+  Actual Bus Skew:            0.539ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -393,17 +361,13 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.632     6.737    u_soc/g_ddr.u_ddr_cdc/u_aw/clk
-    SLICE_X48Y60         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/wbin_q_reg[1]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.614     6.233    u_soc/g_ddr.u_ddr_cdc/u_aw/clk
+    SLICE_X47Y75         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/wbin_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X48Y60         FDRE (Prop_fdre_C_Q)         0.456     7.193 r  u_soc/g_ddr.u_ddr_cdc/u_aw/wbin_q_reg[1]/Q
-                         net (fo=7, routed)           0.471     7.664    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/D[1]
-    SLICE_X48Y61         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/D
+    SLICE_X47Y75         FDRE (Prop_fdre_C_Q)         0.456     6.689 r  u_soc/g_ddr.u_ddr_cdc/u_aw/wbin_q_reg[1]/Q
+                         net (fo=7, routed)           0.709     7.398    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/D[1]
+    SLICE_X48Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -415,30 +379,26 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.507     8.549    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/ui_clk
-    SLICE_X48Y61         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism              0.256     8.805    
-    SLICE_X48Y61         FDRE (Setup_fdre_C_D)       -0.072     8.733    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.493     8.073    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/ui_clk
+    SLICE_X48Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism              0.232     8.305    
+    SLICE_X48Y74         FDRE (Setup_fdre_C_D)       -0.105     8.200    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           7.664    
-                         clock arrival                          8.733    
+                         data arrival                           7.398    
+                         clock arrival                          8.200    
   -------------------------------------------------------------------
-                         relative delay                        -1.069    
+                         relative delay                        -0.802    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -452,17 +412,13 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.511     6.360    u_soc/g_ddr.u_ddr_cdc/u_aw/clk
-    SLICE_X48Y60         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/wgray_q_reg[0]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.498     5.885    u_soc/g_ddr.u_ddr_cdc/u_aw/clk
+    SLICE_X48Y76         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/wgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X48Y60         FDRE (Prop_fdre_C_Q)         0.367     6.727 r  u_soc/g_ddr.u_ddr_cdc/u_aw/wgray_q_reg[0]/Q
-                         net (fo=2, routed)           0.269     6.995    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/D[0]
-    SLICE_X48Y61         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]/D
+    SLICE_X48Y76         FDRE (Prop_fdre_C_Q)         0.367     6.252 r  u_soc/g_ddr.u_ddr_cdc/u_aw/wgray_q_reg[0]/Q
+                         net (fo=2, routed)           0.554     6.806    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/D[0]
+    SLICE_X48Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -474,30 +430,26 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.629     9.096    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/ui_clk
-    SLICE_X48Y61         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism             -0.256     8.840    
-    SLICE_X48Y61         FDRE (Hold_fdre_C_D)         0.169     9.009    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.612     8.593    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/ui_clk
+    SLICE_X48Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     8.361    
+    SLICE_X48Y74         FDRE (Hold_fdre_C_D)         0.169     8.530    u_soc/g_ddr.u_ddr_cdc/u_aw/u_wptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           6.995    
-                         clock arrival                          9.009    
+                         data arrival                           6.806    
+                         clock arrival                          8.530    
   -------------------------------------------------------------------
-                         relative delay                        -2.013    
+                         relative delay                        -1.724    
 
 
 
@@ -510,10 +462,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_pll_i             clk_mmcm              u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]/D
-                                                                                                            Slow         0.440      4.560
+                                                                                                            Slow         0.587      4.413
 
 
-Slack (MET) :             4.560ns  (requirement - actual skew)
+Slack (MET) :             4.413ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[1]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/D
@@ -524,10 +476,10 @@ Slack (MET) :             4.560ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            5.000ns
-  Endpoint Relative Delay:    3.570ns
-  Reference Relative Delay:   2.719ns
-  Relative CRPR:              0.412ns
-  Actual Bus Skew:            0.440ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:    4.083ns
+  Reference Relative Delay:   3.090ns
+  Relative CRPR:              0.406ns
+  Actual Bus Skew:            0.587ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -541,27 +493,23 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.628     9.095    u_soc/g_ddr.u_ddr_cdc/u_aw/ui_clk
-    SLICE_X49Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[1]/C
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.614     8.595    u_soc/g_ddr.u_ddr_cdc/u_aw/ui_clk
+    SLICE_X49Y73         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X49Y62         FDRE (Prop_fdre_C_Q)         0.456     9.551 r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[1]/Q
-                         net (fo=5, routed)           0.540    10.091    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]_0
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/D
+    SLICE_X49Y73         FDRE (Prop_fdre_C_Q)         0.456     9.051 r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[1]/Q
+                         net (fo=5, routed)           1.042    10.093    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]_0
+    SLICE_X49Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -573,20 +521,16 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.509     6.358    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/clk
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism              0.256     6.614    
-    SLICE_X48Y62         FDRE (Setup_fdre_C_D)       -0.093     6.521    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.496     5.883    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/clk
+    SLICE_X49Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism              0.232     6.115    
+    SLICE_X49Y74         FDRE (Setup_fdre_C_D)       -0.105     6.010    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                          10.091    
-                         clock arrival                          6.521    
+                         data arrival                          10.093    
+                         clock arrival                          6.010    
   -------------------------------------------------------------------
-                         relative delay                         3.570    
+                         relative delay                         4.083    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -600,27 +544,23 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.506     8.548    u_soc/g_ddr.u_ddr_cdc/u_aw/ui_clk
-    SLICE_X49Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[0]/C
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.495     8.075    u_soc/g_ddr.u_ddr_cdc/u_aw/ui_clk
+    SLICE_X49Y73         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X49Y62         FDRE (Prop_fdre_C_Q)         0.367     8.915 r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[0]/Q
-                         net (fo=5, routed)           0.453     9.367    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]_0
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]/D
+    SLICE_X49Y73         FDRE (Prop_fdre_C_Q)         0.367     8.442 r  u_soc/g_ddr.u_ddr_cdc/u_aw/rgray_q_reg[0]/Q
+                         net (fo=5, routed)           0.810     9.252    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]_0
+    SLICE_X49Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -632,20 +572,16 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.630     6.735    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/clk
-    SLICE_X48Y62         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism             -0.256     6.479    
-    SLICE_X48Y62         FDRE (Hold_fdre_C_D)         0.170     6.649    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.614     6.233    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/clk
+    SLICE_X49Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     6.001    
+    SLICE_X49Y74         FDRE (Hold_fdre_C_D)         0.161     6.162    u_soc/g_ddr.u_ddr_cdc/u_aw/u_rptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           9.367    
-                         clock arrival                          6.649    
+                         data arrival                           9.252    
+                         clock arrival                          6.162    
   -------------------------------------------------------------------
-                         relative delay                         2.719    
+                         relative delay                         3.090    
 
 
 
@@ -656,26 +592,26 @@ Endpoints: 5
 
 From Clock            To Clock              Endpoint Pin                    Reference Pin                   Corner  Actual(ns)  Slack(ns)
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
-clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][1]/D
-                                                                            u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
-                                                                                                            Slow         1.036      5.118
+clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
+                                                                            u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][0]/D
+                                                                                                            Slow         0.735      5.419
 
 
-Slack (MET) :             5.118ns  (requirement - actual skew)
-  Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[1]/C
+Slack (MET) :             5.419ns  (requirement - actual skew)
+  Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][1]/D
+  Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
-  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/C
+  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[0]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
+  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][0]/D
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            6.154ns
-  Endpoint Relative Delay:   -0.479ns
-  Reference Relative Delay:  -1.877ns
-  Relative CRPR:              0.362ns
-  Actual Bus Skew:            1.036ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:   -0.905ns
+  Reference Relative Delay:  -2.026ns
+  Relative CRPR:              0.386ns
+  Actual Bus Skew:            0.735ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -689,17 +625,13 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.630     6.735    u_soc/g_ddr.u_ddr_cdc/u_w/clk
-    SLICE_X58Y94         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[1]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.614     6.233    u_soc/g_ddr.u_ddr_cdc/u_w/clk
+    SLICE_X53Y81         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X58Y94         FDRE (Prop_fdre_C_Q)         0.478     7.213 r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[1]/Q
-                         net (fo=1, routed)           0.892     8.105    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]_0[1]
-    SLICE_X58Y93         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][1]/D
+    SLICE_X53Y81         FDRE (Prop_fdre_C_Q)         0.419     6.652 r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/Q
+                         net (fo=1, routed)           0.483     7.135    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]_0[3]
+    SLICE_X53Y82         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -711,30 +643,26 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.506     8.548    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/ui_clk
-    SLICE_X58Y93         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism              0.256     8.804    
-    SLICE_X58Y93         FDRE (Setup_fdre_C_D)       -0.220     8.584    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][1]
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.493     8.073    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/ui_clk
+    SLICE_X53Y82         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/C
+                         clock pessimism              0.232     8.305    
+    SLICE_X53Y82         FDRE (Setup_fdre_C_D)       -0.265     8.040    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]
   -------------------------------------------------------------------
-                         data arrival                           8.105    
-                         clock arrival                          8.584    
+                         data arrival                           7.135    
+                         clock arrival                          8.040    
   -------------------------------------------------------------------
-                         relative delay                        -0.479    
+                         relative delay                        -0.905    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -748,17 +676,13 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.507     6.356    u_soc/g_ddr.u_ddr_cdc/u_w/clk
-    SLICE_X60Y90         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.497     5.884    u_soc/g_ddr.u_ddr_cdc/u_w/clk
+    SLICE_X53Y83         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X60Y90         FDRE (Prop_fdre_C_Q)         0.385     6.741 r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[3]/Q
-                         net (fo=1, routed)           0.251     6.991    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]_0[3]
-    SLICE_X61Y91         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/D
+    SLICE_X53Y83         FDRE (Prop_fdre_C_Q)         0.367     6.251 r  u_soc/g_ddr.u_ddr_cdc/u_w/wgray_q_reg[0]/Q
+                         net (fo=1, routed)           0.255     6.506    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]_0[0]
+    SLICE_X53Y82         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -770,30 +694,26 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.627     9.094    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/ui_clk
-    SLICE_X61Y91         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]/C
-                         clock pessimism             -0.256     8.838    
-    SLICE_X61Y91         FDRE (Hold_fdre_C_D)         0.031     8.869    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][3]
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.614     8.595    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/ui_clk
+    SLICE_X53Y82         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     8.363    
+    SLICE_X53Y82         FDRE (Hold_fdre_C_D)         0.169     8.532    u_soc/g_ddr.u_ddr_cdc/u_w/u_wptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           6.991    
-                         clock arrival                          8.869    
+                         data arrival                           6.506    
+                         clock arrival                          8.532    
   -------------------------------------------------------------------
-                         relative delay                        -1.877    
+                         relative delay                        -2.026    
 
 
 
@@ -805,25 +725,25 @@ Endpoints: 5
 From Clock            To Clock              Endpoint Pin                    Reference Pin                   Corner  Actual(ns)  Slack(ns)
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_pll_i             clk_mmcm              u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/D
-                                                                            u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][2]/D
-                                                                                                            Slow         0.784      4.216
+                                                                            u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]/D
+                                                                                                            Slow         1.279      3.721
 
 
-Slack (MET) :             4.216ns  (requirement - actual skew)
+Slack (MET) :             3.721ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[4]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/D
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[2]/C
+  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[3]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
-  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][2]/D
+  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]/D
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            5.000ns
-  Endpoint Relative Delay:    3.885ns
-  Reference Relative Delay:   2.739ns
-  Relative CRPR:              0.362ns
-  Actual Bus Skew:            0.784ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:    4.408ns
+  Reference Relative Delay:   2.743ns
+  Relative CRPR:              0.386ns
+  Actual Bus Skew:            1.279ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -837,27 +757,23 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.627     9.094    u_soc/g_ddr.u_ddr_cdc/u_w/ui_clk
-    SLICE_X59Y91         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[4]/C
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.611     8.592    u_soc/g_ddr.u_ddr_cdc/u_w/ui_clk
+    SLICE_X54Y80         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[4]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X59Y91         FDRE (Prop_fdre_C_Q)         0.419     9.513 r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[4]/Q
-                         net (fo=5, routed)           0.763    10.276    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]_0
-    SLICE_X58Y91         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/D
+    SLICE_X54Y80         FDRE (Prop_fdre_C_Q)         0.478     9.070 r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[4]/Q
+                         net (fo=5, routed)           1.174    10.243    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]_0
+    SLICE_X52Y80         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -869,20 +785,16 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.508     6.357    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/clk
-    SLICE_X58Y91         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/C
-                         clock pessimism              0.256     6.613    
-    SLICE_X58Y91         FDRE (Setup_fdre_C_D)       -0.222     6.391    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.493     5.880    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/clk
+    SLICE_X52Y80         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]/C
+                         clock pessimism              0.232     6.112    
+    SLICE_X52Y80         FDRE (Setup_fdre_C_D)       -0.276     5.836    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][4]
   -------------------------------------------------------------------
-                         data arrival                          10.276    
-                         clock arrival                          6.391    
+                         data arrival                          10.243    
+                         clock arrival                          5.836    
   -------------------------------------------------------------------
-                         relative delay                         3.885    
+                         relative delay                         4.408    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -896,27 +808,23 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.506     8.548    u_soc/g_ddr.u_ddr_cdc/u_w/ui_clk
-    SLICE_X59Y95         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[2]/C
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.490     8.070    u_soc/g_ddr.u_ddr_cdc/u_w/ui_clk
+    SLICE_X54Y80         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[3]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X59Y95         FDRE (Prop_fdre_C_Q)         0.337     8.885 r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[2]/Q
-                         net (fo=2, routed)           0.424     9.309    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]_0[2]
-    SLICE_X58Y95         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][2]/D
+    SLICE_X54Y80         FDRE (Prop_fdre_C_Q)         0.418     8.488 r  u_soc/g_ddr.u_ddr_cdc/u_w/rgray_q_reg[3]/Q
+                         net (fo=3, routed)           0.426     8.914    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]_0[3]
+    SLICE_X52Y81         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -928,20 +836,16 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.630     6.735    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/clk
-    SLICE_X58Y95         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][2]/C
-                         clock pessimism             -0.256     6.479    
-    SLICE_X58Y95         FDRE (Hold_fdre_C_D)         0.091     6.570    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][2]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.614     6.233    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/clk
+    SLICE_X52Y81         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]/C
+                         clock pessimism             -0.232     6.001    
+    SLICE_X52Y81         FDRE (Hold_fdre_C_D)         0.170     6.171    u_soc/g_ddr.u_ddr_cdc/u_w/u_rptr_sync/sync_q_reg[0][3]
   -------------------------------------------------------------------
-                         data arrival                           9.309    
-                         clock arrival                          6.570    
+                         data arrival                           8.914    
+                         clock arrival                          6.171    
   -------------------------------------------------------------------
-                         relative delay                         2.739    
+                         relative delay                         2.743    
 
 
 
@@ -953,25 +857,25 @@ Endpoints: 5
 From Clock            To Clock              Endpoint Pin                    Reference Pin                   Corner  Actual(ns)  Slack(ns)
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_pll_i             clk_mmcm              u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/D
-                                                                            u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]/D
-                                                                                                            Slow         1.105      3.895
+                                                                            u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][0]/D
+                                                                                                            Slow         0.811      4.189
 
 
-Slack (MET) :             3.895ns  (requirement - actual skew)
+Slack (MET) :             4.189ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[2]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/D
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_r/wbin_q_reg[4]/C
+  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[0]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
-  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]/D
+  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][0]/D
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            5.000ns
-  Endpoint Relative Delay:    4.157ns
-  Reference Relative Delay:   2.690ns
-  Relative CRPR:              0.362ns
-  Actual Bus Skew:            1.105ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:    3.710ns
+  Reference Relative Delay:   2.512ns
+  Relative CRPR:              0.387ns
+  Actual Bus Skew:            0.811ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -985,27 +889,23 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.611     9.078    u_soc/g_ddr.u_ddr_cdc/u_r/ui_clk
-    SLICE_X60Y72         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[2]/C
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.629     8.610    u_soc/g_ddr.u_ddr_cdc/u_r/ui_clk
+    SLICE_X48Y88         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[2]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X60Y72         FDRE (Prop_fdre_C_Q)         0.478     9.556 r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[2]/Q
-                         net (fo=1, routed)           0.975    10.530    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][3]_0[2]
-    SLICE_X60Y69         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/D
+    SLICE_X48Y88         FDRE (Prop_fdre_C_Q)         0.419     9.029 r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[2]/Q
+                         net (fo=1, routed)           0.590     9.618    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][3]_0[2]
+    SLICE_X46Y87         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -1017,20 +917,16 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.498     6.347    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/clk
-    SLICE_X60Y69         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/C
-                         clock pessimism              0.256     6.603    
-    SLICE_X60Y69         FDRE (Setup_fdre_C_D)       -0.229     6.374    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.509     5.896    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/clk
+    SLICE_X46Y87         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]/C
+                         clock pessimism              0.232     6.128    
+    SLICE_X46Y87         FDRE (Setup_fdre_C_D)       -0.219     5.909    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][2]
   -------------------------------------------------------------------
-                         data arrival                          10.530    
-                         clock arrival                          6.374    
+                         data arrival                           9.618    
+                         clock arrival                          5.909    
   -------------------------------------------------------------------
-                         relative delay                         4.157    
+                         relative delay                         3.710    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1044,27 +940,23 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.492     8.534    u_soc/g_ddr.u_ddr_cdc/u_r/ui_clk
-    SLICE_X61Y72         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/wbin_q_reg[4]/C
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.507     8.087    u_soc/g_ddr.u_ddr_cdc/u_r/ui_clk
+    SLICE_X48Y88         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X61Y72         FDRE (Prop_fdre_C_Q)         0.367     8.901 r  u_soc/g_ddr.u_ddr_cdc/u_r/wbin_q_reg[4]/Q
-                         net (fo=5, routed)           0.425     9.326    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]_0
-    SLICE_X61Y70         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]/D
+    SLICE_X48Y88         FDRE (Prop_fdre_C_Q)         0.367     8.454 r  u_soc/g_ddr.u_ddr_cdc/u_r/wgray_q_reg[0]/Q
+                         net (fo=1, routed)           0.245     8.699    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][3]_0[0]
+    SLICE_X47Y88         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -1076,20 +968,16 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.617     6.722    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/clk
-    SLICE_X61Y70         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]/C
-                         clock pessimism             -0.256     6.466    
-    SLICE_X61Y70         FDRE (Hold_fdre_C_D)         0.170     6.636    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][4]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.631     6.250    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/clk
+    SLICE_X47Y88         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     6.018    
+    SLICE_X47Y88         FDRE (Hold_fdre_C_D)         0.169     6.187    u_soc/g_ddr.u_ddr_cdc/u_r/u_wptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           9.326    
-                         clock arrival                          6.636    
+                         data arrival                           8.699    
+                         clock arrival                          6.187    
   -------------------------------------------------------------------
-                         relative delay                         2.690    
+                         relative delay                         2.512    
 
 
 
@@ -1100,26 +988,26 @@ Endpoints: 5
 
 From Clock            To Clock              Endpoint Pin                    Reference Pin                   Corner  Actual(ns)  Slack(ns)
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
-clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
-                                                                            u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]/D
-                                                                                                            Slow         0.845      5.309
+clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][1]/D
+                                                                            u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
+                                                                                                            Slow         0.907      5.247
 
 
-Slack (MET) :             5.309ns  (requirement - actual skew)
-  Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/C
+Slack (MET) :             5.247ns  (requirement - actual skew)
+  Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[1]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
+  Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][1]/D
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
-  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[3]/C
+  Reference Source:       u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
-  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]/D
+  Reference Destination:  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            6.154ns
-  Endpoint Relative Delay:   -0.580ns
-  Reference Relative Delay:  -1.811ns
-  Relative CRPR:              0.386ns
-  Actual Bus Skew:            0.845ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:   -0.640ns
+  Reference Relative Delay:  -1.909ns
+  Relative CRPR:              0.362ns
+  Actual Bus Skew:            0.907ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1133,17 +1021,13 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.619     6.724    u_soc/g_ddr.u_ddr_cdc/u_r/clk
-    SLICE_X61Y68         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.629     6.248    u_soc/g_ddr.u_ddr_cdc/u_r/clk
+    SLICE_X46Y86         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X61Y68         FDRE (Prop_fdre_C_Q)         0.419     7.143 r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/Q
-                         net (fo=2, routed)           0.799     7.941    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]_0[2]
-    SLICE_X63Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
+    SLICE_X46Y86         FDRE (Prop_fdre_C_Q)         0.478     6.726 r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[1]/Q
+                         net (fo=2, routed)           0.685     7.411    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]_0[1]
+    SLICE_X47Y86         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -1155,30 +1039,26 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.491     8.533    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/ui_clk
-    SLICE_X63Y74         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/C
-                         clock pessimism              0.256     8.789    
-    SLICE_X63Y74         FDRE (Setup_fdre_C_D)       -0.267     8.522    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.505     8.085    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/ui_clk
+    SLICE_X47Y86         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism              0.232     8.317    
+    SLICE_X47Y86         FDRE (Setup_fdre_C_D)       -0.266     8.051    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           7.941    
-                         clock arrival                          8.522    
+                         data arrival                           7.411    
+                         clock arrival                          8.051    
   -------------------------------------------------------------------
-                         relative delay                        -0.580    
+                         relative delay                        -0.640    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1192,17 +1072,13 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.499     6.348    u_soc/g_ddr.u_ddr_cdc/u_r/clk
-    SLICE_X61Y68         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[3]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.509     5.896    u_soc/g_ddr.u_ddr_cdc/u_r/clk
+    SLICE_X47Y87         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X61Y68         FDRE (Prop_fdre_C_Q)         0.367     6.715 r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[3]/Q
-                         net (fo=2, routed)           0.527     7.241    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]_0[3]
-    SLICE_X62Y73         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]/D
+    SLICE_X47Y87         FDRE (Prop_fdre_C_Q)         0.337     6.233 r  u_soc/g_ddr.u_ddr_cdc/u_r/rgray_q_reg[2]/Q
+                         net (fo=2, routed)           0.266     6.499    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]_0[2]
+    SLICE_X48Y87         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -1214,30 +1090,26 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.612     9.079    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/ui_clk
-    SLICE_X62Y73         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]/C
-                         clock pessimism             -0.256     8.823    
-    SLICE_X62Y73         FDRE (Hold_fdre_C_D)         0.230     9.053    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][3]
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.628     8.609    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/ui_clk
+    SLICE_X48Y87         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]/C
+                         clock pessimism             -0.232     8.377    
+    SLICE_X48Y87         FDRE (Hold_fdre_C_D)         0.031     8.408    u_soc/g_ddr.u_ddr_cdc/u_r/u_rptr_sync/sync_q_reg[0][2]
   -------------------------------------------------------------------
-                         data arrival                           7.241    
-                         clock arrival                          9.053    
+                         data arrival                           6.499    
+                         clock arrival                          8.408    
   -------------------------------------------------------------------
-                         relative delay                        -1.811    
+                         relative delay                        -1.909    
 
 
 
@@ -1250,10 +1122,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_pll_i             clk_mmcm              u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]/D
-                                                                                                            Slow         0.454      4.546
+                                                                                                            Slow         0.929      4.071
 
 
-Slack (MET) :             4.546ns  (requirement - actual skew)
+Slack (MET) :             4.071ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_b/wbin_q_reg[1]/C
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/D
@@ -1264,10 +1136,10 @@ Slack (MET) :             4.546ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            5.000ns
-  Endpoint Relative Delay:    3.364ns
-  Reference Relative Delay:   2.522ns
-  Relative CRPR:              0.387ns
-  Actual Bus Skew:            0.454ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:    3.833ns
+  Reference Relative Delay:   2.537ns
+  Relative CRPR:              0.367ns
+  Actual Bus Skew:            0.929ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1281,27 +1153,23 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.632     9.099    u_soc/g_ddr.u_ddr_cdc/u_b/ui_clk
-    SLICE_X47Y56         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/wbin_q_reg[1]/C
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.620     8.601    u_soc/g_ddr.u_ddr_cdc/u_b/ui_clk
+    SLICE_X45Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/wbin_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X47Y56         FDRE (Prop_fdre_C_Q)         0.456     9.555 r  u_soc/g_ddr.u_ddr_cdc/u_b/wbin_q_reg[1]/Q
-                         net (fo=6, routed)           0.333     9.887    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/D[1]
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/D
+    SLICE_X45Y79         FDRE (Prop_fdre_C_Q)         0.456     9.057 r  u_soc/g_ddr.u_ddr_cdc/u_b/wbin_q_reg[1]/Q
+                         net (fo=6, routed)           0.838     9.894    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/D[1]
+    SLICE_X44Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -1313,20 +1181,16 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.512     6.361    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/clk
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism              0.256     6.617    
-    SLICE_X47Y58         FDRE (Setup_fdre_C_D)       -0.093     6.524    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.504     5.891    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/clk
+    SLICE_X44Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism              0.232     6.123    
+    SLICE_X44Y79         FDRE (Setup_fdre_C_D)       -0.061     6.062    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           9.887    
-                         clock arrival                          6.524    
+                         data arrival                           9.894    
+                         clock arrival                          6.062    
   -------------------------------------------------------------------
-                         relative delay                         3.364    
+                         relative delay                         3.833    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1340,27 +1204,23 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.509     8.551    u_soc/g_ddr.u_ddr_cdc/u_b/ui_clk
-    SLICE_X47Y57         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/wgray_q_reg[0]/C
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.501     8.081    u_soc/g_ddr.u_ddr_cdc/u_b/ui_clk
+    SLICE_X45Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/wgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X47Y57         FDRE (Prop_fdre_C_Q)         0.367     8.918 r  u_soc/g_ddr.u_ddr_cdc/u_b/wgray_q_reg[0]/Q
-                         net (fo=2, routed)           0.256     9.174    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/D[0]
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]/D
+    SLICE_X45Y79         FDRE (Prop_fdre_C_Q)         0.367     8.448 r  u_soc/g_ddr.u_ddr_cdc/u_b/wgray_q_reg[0]/Q
+                         net (fo=2, routed)           0.266     8.714    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/D[0]
+    SLICE_X47Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_mmcm rise edge)
@@ -1372,20 +1232,16 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.633     6.738    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/clk
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism             -0.256     6.482    
-    SLICE_X47Y58         FDRE (Hold_fdre_C_D)         0.170     6.652    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.621     6.240    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/clk
+    SLICE_X47Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism             -0.232     6.008    
+    SLICE_X47Y79         FDRE (Hold_fdre_C_D)         0.169     6.177    u_soc/g_ddr.u_ddr_cdc/u_b/u_wptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           9.174    
-                         clock arrival                          6.652    
+                         data arrival                           8.714    
+                         clock arrival                          6.177    
   -------------------------------------------------------------------
-                         relative delay                         2.522    
+                         relative delay                         2.537    
 
 
 
@@ -1398,10 +1254,10 @@ From Clock            To Clock              Endpoint Pin                    Refe
 --------------------  --------------------  ------------------------------  ------------------------------  ------  ----------  ---------
 clk_mmcm              clk_pll_i             u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/D
                                                                             u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]/D
-                                                                                                            Slow         0.472      5.682
+                                                                                                            Slow         0.596      5.558
 
 
-Slack (MET) :             5.682ns  (requirement - actual skew)
+Slack (MET) :             5.558ns  (requirement - actual skew)
   Endpoint Source:        u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[0]/C
                             (rising edge-triggered cell FDRE clocked by clk_mmcm)
   Endpoint Destination:   u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/D
@@ -1412,10 +1268,10 @@ Slack (MET) :             5.682ns  (requirement - actual skew)
                             (rising edge-triggered cell FDRE clocked by clk_pll_i)
   Path Type:              Bus Skew (Max at Slow Process Corner)
   Requirement:            6.154ns
-  Endpoint Relative Delay:   -1.011ns
-  Reference Relative Delay:  -1.896ns
-  Relative CRPR:              0.412ns
-  Actual Bus Skew:            0.472ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
+  Endpoint Relative Delay:   -0.934ns
+  Reference Relative Delay:  -1.937ns
+  Relative CRPR:              0.407ns
+  Actual Bus Skew:            0.596ns  (Endpoint Relative Delay - Reference Relative Delay - Relative CRPR)
 
 Endpoint path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1429,17 +1285,13 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.633     6.738    u_soc/g_ddr.u_ddr_cdc/u_b/clk
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[0]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.622     6.241    u_soc/g_ddr.u_ddr_cdc/u_b/clk
+    SLICE_X44Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[0]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X47Y58         FDRE (Prop_fdre_C_Q)         0.456     7.194 r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[0]/Q
-                         net (fo=4, routed)           0.507     7.700    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]_0
-    SLICE_X47Y57         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/D
+    SLICE_X44Y79         FDRE (Prop_fdre_C_Q)         0.456     6.697 r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[0]/Q
+                         net (fo=4, routed)           0.633     7.330    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]_0
+    SLICE_X46Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -1451,30 +1303,26 @@ Endpoint path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.544     6.393    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.544     5.931    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.083     6.476 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.205     7.681    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.762 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.799     8.561    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.083     6.014 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.205     7.219    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.081     7.300 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.799     8.099    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.249     5.311 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.639     6.950    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     7.041 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.509     8.551    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/ui_clk
-    SLICE_X47Y57         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/C
-                         clock pessimism              0.256     8.807    
-    SLICE_X47Y57         FDRE (Setup_fdre_C_D)       -0.095     8.712    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]
+                                                     -3.249     4.849 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.639     6.488    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.091     6.579 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.499     8.079    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/ui_clk
+    SLICE_X46Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]/C
+                         clock pessimism              0.232     8.311    
+    SLICE_X46Y79         FDRE (Setup_fdre_C_D)       -0.047     8.264    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][0]
   -------------------------------------------------------------------
-                         data arrival                           7.700    
-                         clock arrival                          8.712    
+                         data arrival                           7.330    
+                         clock arrival                          8.264    
   -------------------------------------------------------------------
-                         relative delay                        -1.011    
+                         relative delay                        -0.934    
 
 Reference path:
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
@@ -1488,17 +1336,13 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.083     2.656 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.639     4.295    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.133     4.519    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.091     4.610 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.147     4.757    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.848 r  u_bufg/O
-                         net (fo=2899, routed)        1.512     6.361    u_soc/g_ddr.u_ddr_cdc/u_b/clk
-    SLICE_X47Y58         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[1]/C
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091     4.386 r  u_bufg/O
+                         net (fo=2948, routed)        1.504     5.891    u_soc/g_ddr.u_ddr_cdc/u_b/clk
+    SLICE_X44Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[1]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X47Y58         FDRE (Prop_fdre_C_Q)         0.337     6.698 r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[1]/Q
-                         net (fo=5, routed)           0.277     6.975    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]_0
-    SLICE_X47Y57         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]/D
+    SLICE_X44Y79         FDRE (Prop_fdre_C_Q)         0.337     6.228 r  u_soc/g_ddr.u_ddr_cdc/u_b/rgray_q_reg[1]/Q
+                         net (fo=5, routed)           0.297     6.525    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]_0
+    SLICE_X46Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_pll_i rise edge)
@@ -1510,30 +1354,26 @@ Reference path:
     MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT0)
                                                       0.088     2.803 r  u_mmcm/CLKOUT0
                          net (fo=1, routed)           1.719     4.522    clk_mmcm
-    BUFGCTRL_X0Y30       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg_replica_1/O
-                         net (fo=2, routed)           0.140     4.758    clk_repN_1
-    BUFGCTRL_X0Y31       BUFG (Prop_bufg_I_O)         0.096     4.854 r  u_bufg_replica/O
-                         net (fo=2, routed)           0.154     5.008    clk_repN
-    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     5.104 r  u_bufg/O
-                         net (fo=2899, routed)        1.666     6.771    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.618 r  u_bufg/O
+                         net (fo=2948, routed)        1.666     6.285    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/mmcm_clk
     PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT3)
-                                                      0.088     6.859 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
-                         net (fo=1, routed)           1.281     8.140    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
-    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     8.267 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
-                         net (fo=1, routed)           0.841     9.108    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
+                                                      0.088     6.373 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/plle2_i/CLKOUT3
+                         net (fo=1, routed)           1.281     7.654    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3_out
+    BUFHCE_X1Y12         BUFH (Prop_bufh_I_O)         0.127     7.781 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufh_pll_clk3/O
+                         net (fo=1, routed)           0.841     8.622    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/pll_clk3
     MMCME2_ADV_X1Y1      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKFBOUT)
-                                                     -3.457     5.651 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
-                         net (fo=1, routed)           1.719     7.370    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
-    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     7.466 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
-                         net (fo=6229, routed)        1.631     9.098    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/ui_clk
-    SLICE_X47Y57         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]/C
-                         clock pessimism             -0.256     8.842    
-    SLICE_X47Y57         FDRE (Hold_fdre_C_D)         0.029     8.871    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]
+                                                     -3.457     5.165 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/gen_ui_extra_clocks.mmcm_i/CLKFBOUT
+                         net (fo=1, routed)           1.719     6.884    u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/clk_pll_i
+    BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.096     6.980 r  u_mig/u_mig_ddr_mig/u_ddr3_infrastructure/u_bufg_clkdiv0/O
+                         net (fo=6229, routed)        1.619     8.600    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/ui_clk
+    SLICE_X46Y79         FDRE                                         r  u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]/C
+                         clock pessimism             -0.232     8.368    
+    SLICE_X46Y79         FDRE (Hold_fdre_C_D)         0.094     8.462    u_soc/g_ddr.u_ddr_cdc/u_b/u_rptr_sync/sync_q_reg[0][1]
   -------------------------------------------------------------------
-                         data arrival                           6.975    
-                         clock arrival                          8.871    
+                         data arrival                           6.525    
+                         clock arrival                          8.462    
   -------------------------------------------------------------------
-                         relative delay                        -1.896    
+                         relative delay                        -1.937    
 
 
 

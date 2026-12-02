@@ -171,6 +171,7 @@ trims logic the OOC run keeps.
 | 2026-11-26 | Default build (`make impl`, `summary_board.txt`) after fpga-coord 0014: the crossbar's slave count a parameter (`EXT_EN` = 0: four, as before) and the `axi_to_axil` fix (AWVALID held once W is taken), which the DMA's and the accelerator's register converters carry; against the 2026-11-10 default row −14 LUT, −2 FF. Worst path the DMA engine's burst arithmetic again (14 levels); hold +0.030 ns; route alone met timing (no `phys_opt_design`); 0 critical warnings | 13187 | 12364 | 32 | 100 MHz | +0.296 | 103.1 |
 | 2026-11-26 | External window (`make impl EXT=1`, `summary_board_ext.txt`, fpga-coord 0014): `EXT_EN` = 1, a fifth crossbar slave and its `axi_to_axil` at 0x2000_2000, a 16-word `axil_regfile` on `ext_*`; against the default row above +436 LUT, +583 FF (512 of them the register file). Worst path inside the systolic array (a PE product into the deskew, 11 levels), a placement shift, not the window; hold +0.034 ns; route alone met timing; 0 critical warnings | 13623 | 12947 | 32 | 100 MHz | +0.075 | 100.8 |
 | 2026-11-30 | Tiny-LLM build again (`make impl M=1 LLM=1`, `summary_board_m_llm.txt`) at soc-v2.1's RTL, for the board run (the 11-26 row predates the `axi_to_axil` fix); against it −3 LUT, −78 FF. Route alone left −0.101 ns, post-route `phys_opt_design` brought it to +0.062 ns; worst path the core's data address (`ex_mem_alu_result`) into RAM port B's write enable, 10 levels, 78% routing; hold +0.024 ns; 0 critical warnings | 13975 | 12550 | 120 | 100 MHz | +0.062 | 100.6 |
+| 2026-12-02 | **Doom/DDR build** (`make impl DDR=1`, `summary_board_ddr.txt`; `rtl/top/arty_a7_ddr_top.sv`): RV32IM, 384 KiB RAM, the data cache (32 KiB, 2 ways, 64 B), DDR3L through MIG (ui_clk 81.25 MHz, `axi_cdc`), DMA, no accelerator (trimmed: no array buffers in the BRAM count). 416 KiB first: 128 + 8 tiles, over the part's 135 (32K × 1 shapes). Then −2.295 ns: the cache's tag compare reached the core's hold (tag RAM → hit → `dmem_ready` → pipeline enables and RAM write enables, ~12.2 ns); the hit registered (one stall cycle per hit, user's call 2026-12-02): −0.431 ns, the core's data address into RAM port B left (as the LLM build); with `ExtraTimingOpt` placement and `AggressiveExplore` phys_opt/route for this build only: met, route alone. Worst path `mem_wb_result` → RAM port B enable, 6 levels, 83% routing; hold +0.026 ns; 1,524 core ↔ ui_clk paths, all excepted (`axi_cdc.xdc`, `arty_a7_ddr.xdc`); 0 critical warnings. LUT/FF include MIG (6,261 / 5,229 OOC) | 12423 | 7494 | 106 | 100 MHz | +0.039 | 100.4 |
 
 At 50 MHz the critical path was the one the OOC flow could not time: a block
 RAM's output (load data) through alignment, the forwarding mux and the branch
@@ -717,10 +718,11 @@ data and `.data`'s copy, the part meant for block RAM; `.data`, `.bss`, the
 | Date | Build | Image | .text | .rodata | .data | .bss | Instructions, whole run | Per frame, mean (max) | Report |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | First run, `-O2` | 406,840 B | 245,916 | 101,208 | 59,712 | 240,152 | 28,869,247,992 | 5,686,415 (6,438,237) | [doom_iss.txt](reports/doom_iss.txt) |
+| 2026-12-02 | `-Os`, for the DDR build's 384 KiB RAM (by hand, as `make doom-iss`); frames equal `-O2`'s, all 5,065 | 366,728 B | 205,840 | 101,176 | 59,712 | 240,152 | 29,019,569,304 | 5,715,975 (6,476,539) | [doom_iss_os.txt](reports/doom_iss_os.txt) |
 
 5,065 frames, demo1's 5,026 tics in 215 realtics, as on the host. Per-frame
-figures are frames 1-5064 (frame 0 carries start-up). At `-Os` the image is
-366,720 B (`.text` 205,832), speed not yet measured. 15 of the 5,065 frames
+figures are frames 1-5064 (frame 0 carries start-up). At `-Os` (its row above) the
+image is 40 KB smaller for 0.5% more instructions per frame: the board's build. 15 of the 5,065 frames
 differ from the host's by 1-5 pixels each, and the frame after each matches
 again: Doom reads past a column's data, across a zone block header (24 bytes
 on RV32, 40 on the 64-bit host), into the next block (frame 752 traced to the
@@ -762,6 +764,7 @@ of context, synth + place + route, `xc7a100tcsg324-1`, 10.000 ns
 | Date | Shape | LUT | LUTRAM | FF | BRAM | CARRY | WNS (ns) | Fmax (MHz) |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | 32 KiB, 2 ways, 64 B lines (RTL at `68cd2ee`) | 2,031 | 8 | 749 | 10 | 9 | +0.504 | 105.3 |
+| 2026-12-02 | The same, the hit registered (a lookup cycle; the board build failed by 2.3 ns without it): +131 LUT, +76 FF (the registered outcome) | 2,162 | 8 | 825 | 10 | 9 | +1.887 | 123.3 |
 
 BRAM counts primitives ([utilization_ooc_dcache.rpt](reports/utilization_ooc_dcache.rpt)):
 8 RAMB36 for the data (the sweep's estimate) and 2 RAMB18 for the tags, 9

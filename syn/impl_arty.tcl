@@ -167,14 +167,24 @@ if {$ila} {
 write_checkpoint -force [file join $rundir post_synth.dcp]
 
 opt_design
+if {$ddr} {
+    # The DDR build's core clock misses with the default directives: the
+    # core's data address into 96 block RAM tiles (as the LLM build, which
+    # met by 0.062 ns), with MIG and the cache beside it. It alone takes the
+    # timing-driven directives; every other build runs as it always has.
+    place_design -directive ExtraTimingOpt
+    phys_opt_design -directive AggressiveExplore
+    route_design -directive AggressiveExplore
+} else {
 place_design
 route_design
+}
 # Only when routing leaves setup slack negative (first needed by the LLM
 # build: -0.005 ns in the DMA engine's burst arithmetic with 89% of the BRAM
 # used). A build that meets timing runs exactly the steps it always did.
 set post_route_phys_opt [expr {[get_property SLACK [get_timing_paths -max_paths 1 -setup]] < 0}]
 if {$post_route_phys_opt} {
-    phys_opt_design
+    if {$ddr} { phys_opt_design -directive AggressiveExplore } else { phys_opt_design }
 }
 write_checkpoint -force [file join $rundir post_route.dcp]
 

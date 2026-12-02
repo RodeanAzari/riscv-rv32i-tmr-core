@@ -91,7 +91,10 @@ module dcache_formal #(
   logic [WAY_W-1:0]                 f_vic;
   logic [TAG_W-1:0]                 f_vic_tag;
   logic [LN_W-1:0]                  f_b_line;
-  logic [31:0]                      f_fill, f_byp_data;
+  logic [31:0]                      f_fill, f_byp_data, f_word;
+  logic                             f_chk, f_hit, f_vdirty;
+  logic [WAY_W-1:0]                 f_hway, f_victim;
+  logic [TAG_W-1:0]                 f_vtag;
   logic [WAYS*SETS*LWORDS*32-1:0]   f_dmem;
   logic [WAYS*SETS*TE_W-1:0]        f_tmem;
   logic [WAYS*32-1:0]               f_da, f_db;
@@ -106,7 +109,9 @@ module dcache_formal #(
       .f_beat_o (f_beat), .f_vic_o (f_vic), .f_vic_tag_o (f_vic_tag),
       .f_aw_pend_o (f_aw_pend), .f_b_pend_o (f_b_pend), .f_b_line_o (f_b_line),
       .f_fill_o (f_fill), .f_byp_o (f_byp), .f_byp_addr_o (f_byp_addr),
-      .f_byp_data_o (f_byp_data), .f_dmem_o (f_dmem), .f_tmem_o (f_tmem),
+      .f_byp_data_o (f_byp_data), .f_chk_o (f_chk), .f_hit_o (f_hit), .f_hway_o (f_hway),
+      .f_victim_o (f_victim), .f_vtag_o (f_vtag), .f_vdirty_o (f_vdirty), .f_word_o (f_word),
+      .f_dmem_o (f_dmem), .f_tmem_o (f_tmem),
       .f_da_o (f_da), .f_db_o (f_db), .f_ta_o (f_ta), .f_dirty_o (f_dirty), .f_lru_o (f_lru),
       .req_i, .we_i, .addr_i, .wdata_i, .wstrb_i, .ready_o, .rdata_o, .err_o, .err_clr_i,
       .m_awaddr_o, .m_awlen_o, .m_awsize_o, .m_awburst_o, .m_awvalid_o, .m_awready_i,
@@ -320,6 +325,12 @@ module dcache_formal #(
   logic byp_a;
   assign byp_a = f_byp && f_byp_addr == a_word;
 
+  // the registered victim's tag entry and dirty bit
+  logic [TE_W-1:0] t_vq;
+  logic            dirty_vq;
+  assign t_vq     = f_tmem[(f_victim * SETS + q_set) * TE_W +: TE_W];
+  assign dirty_vq = f_dirty[f_victim * SETS + q_set];
+
   always_comb if (!rst_i) begin
     // the access in MEM
     assert (h_acc == f_acc);
@@ -351,6 +362,14 @@ module dcache_formal #(
     if (f_byp) assert (st_idle);
     if (byp_a) assert (eqm(f_byp_data, ref_q));
 
+    // the lookup's registered outcome, in the cycle after it: the tags and
+    // dirty bits it read have not changed since (nothing writes them while
+    // the access waits), so it still describes them
+    if (f_chk) assert (st_idle && f_acc && !f_byp && f_hit == |pres_q);
+    if (f_chk && f_hit) assert (pres_q[f_hway]);
+    if (f_chk && f_hit && f_addr == a_word) assert (eqm(f_word, ref_q));
+    if (f_chk && !f_hit) assert (f_vtag == t_vq[TAG_W-1:0] && f_vdirty == (t_vq[TAG_W] && dirty_vq));
+
     // A's value
     // A's line both held and being written back: only while this miss is
     // evicting it (its victim, before the refill overwrites it)
@@ -370,9 +389,9 @@ module dcache_formal #(
     always_comb if (!rst_i) begin
       if (!st_init && pres_a[w] && !refil_a[w])
         assert (eqm(d_a_word[w], st_done ? refp : ref_q));
-      if (st_idle && f_acc)
+      if (st_idle && f_acc && !f_chk)             // the lookup's cycle
         assert (f_ta[w * TE_W +: TE_W] == f_tmem[(w * SETS + q_set) * TE_W +: TE_W]);
-      if (st_idle && f_acc && f_addr == a_word && !byp_a && pres_a[w])
+      if (st_idle && f_acc && !f_chk && f_addr == a_word && !byp_a && pres_a[w])
         assert (eqm(f_da[w * 32 +: 32], d_a_word[w]));
     end
     for (genvar t = 0; t < SETS; t++) begin : g_inv_s
@@ -390,12 +409,14 @@ module dcache_formal #(
   end
 
   // ---- reachability ----
+  logic byp_lk_q;                               // this access's lookup took A from the bypass
+  always_ff @(posedge clk_i) byp_lk_q <= !rst_i && st_idle && f_acc && !f_chk && byp_a && f_addr == a_word;
   logic seen_wb_a;                              // A's line written back, B in
   always_ff @(posedge clk_i)
     if (rst_i) seen_wb_a <= 1'b0;
     else if (m_bvalid_i && m_bready_o && aw_line == a_line) seen_wb_a <= 1'b1;
   always_comb if (!rst_i) begin
-    cover (done_a && !h_we && f_byp && f_byp_addr == h_addr);       // load through the bypass
+    cover (done_a && !h_we && byp_lk_q);                            // load through the bypass
     cover (done_a && !h_we && seen_wb_a);                           // load after a write-back of A
     cover (f_state == 3'd5 && f_b_pend && f_b_line == f_addr[OFFS_W-1:LINE_W]); // AR waits for B
     cover (m_awvalid_o && m_wvalid_o && m_wready_i && m_wlast_o && !m_awready_i);

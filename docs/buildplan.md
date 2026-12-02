@@ -292,6 +292,10 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       coherency: software flushes).* Order: cache model and sweep, MIG
       generated in batch (its real clock), cache RTL, CDC bridge, SoC
       integration, board memory test.
+      *2026-12-02: board top built, 100 MHz met (+0.039 ns). The user's call:
+      the cache's hit registered (one stall cycle per hit) rather than a
+      slower SoC clock. RAM 384 KiB, so Doom builds at `-Os` (0.5% more
+      instructions per frame than `-O2`, frames identical).*
 - [ ] QSPI flash reader; the WAD copied into DDR at boot
 - [ ] Frame streaming and the PC viewer, keys back over the UART
 - [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`

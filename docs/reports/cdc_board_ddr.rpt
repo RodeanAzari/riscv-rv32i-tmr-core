@@ -1,13 +1,13 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date         : Wed Dec  2 02:22:46 2026
+| Date         : Wed Dec  2 14:25:20 2026
 | Host         : RodeanStation running 64-bit Ubuntu 26.04 LTS
 | Command      : report_cdc -details -file /home/rodea/riscv-rv32i-tmr-core/docs/reports/cdc_board_ddr.rpt
 | Design       : arty_a7_ddr_top
 | Device       : 7a100t-csg324
 | Speed File   : -1  PRODUCTION 1.23 2018-06-13
-| Design State : Physopt postRoute
+| Design State : Routed
 ---------------------------------------------------------------------------------------------------------------------------------------------
 
 CDC Report
@@ -21,7 +21,7 @@ CDC-10  Critical      1  Combinational logic detected before a synchronizer
 
 ID      Waived Endpoints  
 ------  ----------------  
-CDC-1                936  
+CDC-1                939  
 CDC-6                 24  
 CDC-13               168  
 CDC-15               385  

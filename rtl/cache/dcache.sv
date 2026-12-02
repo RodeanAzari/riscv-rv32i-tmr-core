@@ -9,14 +9,19 @@
 // already gated by the core's hold (riscv_core dmem_re_o / dmem_we_o), so an
 // access is taken at every edge it is seen. The cache answers in MEM: ready_o
 // high with the load's word on rdata_o completes it, low holds the core.
-//   - Hit: the RAMs are read with the EX address at the edge the access is
-//     taken, the tags compared in MEM, ready_o stays high: no stall, the
-//     timing of the SoC's block RAM. A store hit writes its bytes at the edge
-//     the core leaves MEM.
-//   - Miss: ready_o low; the victim (an invalid way, else the least recently
-//     used) is written back if dirty (one burst of the line), the line is read
-//     (one burst; a store's bytes merged into its beat as it lands, a load's
-//     word kept), then one cycle with ready_o high completes the access.
+//   - Lookup, the access's first cycle in MEM: the RAMs were read with the EX
+//     address at the edge the access was taken; the tags are compared and
+//     the outcome registered (hit, its way and word; on a miss the victim,
+//     its tag and dirty bit). ready_o is low: the comparison never reaches
+//     the core's hold, which fans out to the whole pipeline (on the board it
+//     missed 100 MHz by 2.3 ns that way, docs/design-notes.md).
+//   - Hit, the next cycle: ready_o high, from flops. One stall cycle per hit.
+//     A store hit writes its bytes at the edge the core leaves MEM.
+//   - Miss, the next cycle: ready_o low; the victim (an invalid way, else the
+//     least recently used) is written back if dirty (one burst of the line),
+//     the line is read (one burst; a store's bytes merged into its beat as it
+//     lands, a load's word kept), then one cycle with ready_o high completes
+//     the access.
 //
 // Memories, all ram_dp (port A reads with the EX address every cycle, port B
 // reads and writes for the cache itself):
@@ -84,6 +89,13 @@ module dcache #(
     output logic                                   f_byp_o,
     output logic [OFFS_W-1:2]                      f_byp_addr_o,
     output logic [31:0]                            f_byp_data_o,
+    output logic                                   f_chk_o,
+    output logic                                   f_hit_o,
+    output logic [WAY_W-1:0]                       f_hway_o,
+    output logic [WAY_W-1:0]                       f_victim_o,
+    output logic [TAG_W-1:0]                       f_vtag_o,
+    output logic                                   f_vdirty_o,
+    output logic [31:0]                            f_word_o,
     output logic [WAYS-1:0][SETS*LWORDS-1:0][31:0] f_dmem_o,
     output logic [WAYS-1:0][SETS-1:0][TAG_W:0]     f_tmem_o,
     output logic [WAYS-1:0][31:0]                  f_da_o,
@@ -181,6 +193,11 @@ module dcache #(
   logic              byp_q;           // the last edge's store hit, for one cycle
   logic [OFFS_W-1:2] byp_addr_q;
   logic [31:0]       byp_data_q;
+  // the lookup's outcome, registered: chk_q marks the cycle after a lookup
+  logic              chk_q, hit_q, vdirty_q;
+  logic [WAY_W-1:0]  hway_q, victim_q;
+  logic [TAG_W-1:0]  vtag_q;
+  logic [31:0]       word_q;
 
   // ---- memories ----
   logic [WAYS-1:0][31:0] d_a, d_b, t_a;
@@ -280,14 +297,17 @@ module dcache #(
   assign byp_hit  = byp_q && byp_addr_q == addr_q;
   assign hit_word = byp_hit ? byp_data_q : d_a[hit_way];
 
-  logic lookup, store_hit, access_hit, miss;
-  assign lookup     = state_q == S_IDLE && acc_q;
-  assign access_hit = lookup && hit;
+  // lookup: the access's first cycle in MEM (port A holds its words);
+  // check: the next, deciding from the registered outcome
+  logic lookup, check, store_hit, access_hit, miss;
+  assign lookup     = state_q == S_IDLE && acc_q && !chk_q;
+  assign check      = state_q == S_IDLE && chk_q;
+  assign access_hit = check && hit_q;
   assign store_hit  = access_hit && we_q;
-  assign miss       = lookup && !hit;
+  assign miss       = check && !hit_q;
 
-  assign ready_o = (state_q == S_IDLE && (!acc_q || hit)) || state_q == S_DONE;
-  assign rdata_o = state_q == S_DONE ? fill_q : hit_word;
+  assign ready_o = (state_q == S_IDLE && (!acc_q || (chk_q && hit_q))) || state_q == S_DONE;
+  assign rdata_o = state_q == S_DONE ? fill_q : word_q;
 
   // the victim, on a miss: an invalid way, else the least recently used
   logic [WAY_W-1:0] victim;
@@ -298,7 +318,7 @@ module dcache #(
       if (state_q == S_INIT)
         lru_q[init_q] <= 1'b0;
       else if (access_hit)
-        lru_q[q_set] <= ~hit_way[0];
+        lru_q[q_set] <= ~hway_q[0];
       else if (state_q == S_R && m_rvalid_i && m_rlast_i)
         lru_q[q_set] <= ~vic_q[0];
     end
@@ -363,7 +383,7 @@ module dcache #(
         t_b_addr = init_q;
         t_b_we   = '1;                        // {valid 0, tag 0}
       end
-      S_IDLE: if (store_hit) d_b_we[hit_way] = wstrb_q;
+      S_IDLE: if (store_hit) d_b_we[hway_q] = wstrb_q;
       S_WB_RD, S_WB_W: d_b_addr = {q_set, beat_q};
       S_R: begin
         d_b_addr  = {q_set, beat_q};
@@ -384,7 +404,7 @@ module dcache #(
     if (state_q == S_INIT)
       for (int w = 0; w < WAYS; w++) dirty_q[w][init_q] <= 1'b0;
     else if (store_hit)
-      dirty_q[hit_way][q_set] <= 1'b1;
+      dirty_q[hway_q][q_set] <= 1'b1;
     else if (state_q == S_R && m_rvalid_i && m_rlast_i)
       dirty_q[vic][q_set] <= we_q;
   end
@@ -407,6 +427,13 @@ module dcache #(
   assign f_byp_o      = byp_q;
   assign f_byp_addr_o = byp_addr_q;
   assign f_byp_data_o = byp_data_q;
+  assign f_chk_o      = chk_q;
+  assign f_hit_o      = hit_q;
+  assign f_hway_o     = WAYS > 1 ? hway_q : '0;
+  assign f_victim_o   = WAYS > 1 ? victim_q : '0;
+  assign f_vtag_o     = vtag_q;
+  assign f_vdirty_o   = vdirty_q;
+  assign f_word_o     = word_q;
 `endif
 
   // ---- control ----
@@ -432,6 +459,13 @@ module dcache #(
       byp_q      <= 1'b0;
       byp_addr_q <= '0;
       byp_data_q <= '0;
+      chk_q      <= 1'b0;
+      hit_q      <= 1'b0;
+      hway_q     <= '0;
+      word_q     <= '0;
+      victim_q   <= '0;
+      vtag_q     <= '0;
+      vdirty_q   <= 1'b0;
       err_o      <= 1'b0;
     end else begin
       if (err_clr_i) err_o <= 1'b0;
@@ -441,10 +475,20 @@ module dcache #(
         if (m_bresp_i[1]) err_o <= 1'b1;
       end
 
+      chk_q <= lookup;
+      if (lookup) begin
+        hit_q    <= hit;
+        hway_q   <= hit_way;
+        word_q   <= hit_word;
+        victim_q <= victim;
+        vtag_q   <= t_a[victim][TAG_W-1:0];
+        vdirty_q <= vic_dirty;
+      end
+
       byp_q <= store_hit;
       if (store_hit) begin
         byp_addr_q <= addr_q;
-        byp_data_q <= merge(hit_word, wdata_q, wstrb_q);
+        byp_data_q <= merge(word_q, wdata_q, wstrb_q);
       end
 
       if (take) begin
@@ -461,10 +505,10 @@ module dcache #(
           if (init_q == SET_W'(SETS - 1)) state_q <= S_IDLE;
         end
         S_IDLE: if (miss) begin
-          vic_q     <= victim;
-          vic_tag_q <= t_a[victim][TAG_W-1:0];
+          vic_q     <= victim_q;
+          vic_tag_q <= vtag_q;
           beat_q    <= '0;
-          state_q   <= vic_dirty ? S_WB_WAIT : S_AR;
+          state_q   <= vdirty_q ? S_WB_WAIT : S_AR;
         end
         // One write-back at a time: b_line_q must name the only write a
         // refill can overtake. (The lookup above is good for one cycle only:

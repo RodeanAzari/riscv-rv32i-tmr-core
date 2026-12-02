@@ -12,7 +12,9 @@ What matters and why:
     as zeros: the core trusts the data port;
   - every access does what the reference cache (sw/doom/cache_model.c, the
     same code that chose the shape from Doom's accesses, loaded here) says:
-    a hit takes no stall and no bus traffic, a miss exactly one line read,
+    a hit takes exactly one stall cycle (the lookup, registered so it never
+    reaches the core's hold: timing) and no bus traffic, a miss exactly one
+    line read,
     a dirty victim exactly one line write first: the measured shape only
     holds if the RTL is that cache;
   - store then access to the same word back to back (the bypass register:
@@ -206,8 +208,8 @@ class Bench:
         what = f"{'store' if p['store'] else 'load'} 0x{p['addr']:08x}"
         want = p["want"]
         if want == HIT:
-            assert p["stall"] == 0 and ar == 0 and aw == 0, \
-                f"{what}: the reference hits, the cache stalled {p['stall']} cycles, {ar} reads, {aw} writes"
+            assert p["stall"] == 1 and ar == 0 and aw == 0, \
+                f"{what}: the reference hits, the cache stalled {p['stall']} cycles (1 expected), {ar} reads, {aw} writes"
             self.counts["hit"] += 1
         else:
             assert ar == 1, f"{what}: the reference misses, the cache read {ar} lines"
