@@ -4,15 +4,21 @@
  * with a memory model behind the clock crossing, and on the board as its
  * memory test.
  *
- *   1. walk: a word pattern over 128 KiB (4 x the cache) written, then read
+ *   1. address lines: a distinct word at offset 0 and at every power of
+ *      two up to 128 MB, through DDR (the cache evicted between), so a
+ *      stuck, shorted or missing address bit shows as a word overwritten;
+ *      the parts below overwrite the low ones afterwards
+ *   2. walk: a word pattern over 128 KiB (4 x the cache) written, then read
  *      back; every line is missed, half of them evicted dirty
- *   2. bytes: byte stores over 48 KiB, half-word stores over part of it,
+ *   3. bytes: byte stores over 48 KiB, half-word stores over part of it,
  *      read back as words (the strobes, merged into refilled lines)
- *   3. conflict: four lines of one set (two ways), stored and loaded in
+ *   4. conflict: four lines of one set (two ways), stored and loaded in
  *      turn, and a store followed at once by a load of the same word
- *   4. DMA: RAM -> DDR, DDR -> DDR, DDR -> RAM, with the cache evicted
+ *   5. DMA: RAM -> DDR, DDR -> DDR, DDR -> RAM, with the cache evicted
  *      around each (no coherency: software's job, dcache.sv)
- *   5. BUSERR still clear
+ *   6. with DDRTEST_FULL (the board's build, ddrtest_full.bin; too slow
+ *      to simulate): every word of the 256 MB, a pattern then its inverse
+ *   7. BUSERR still clear
  *
  * Prints one line per part and "ddrtest: N/N ok". Ends with the cache
  * evicted, so DDR holds every word written: the test reads the walk's
@@ -36,8 +42,11 @@
 #define CONF_OFF    0x080000u        /* + k x WAY_BYTES, k = 0..3 */
 #define DMA_OFF     0x0C0000u        /* written by the DMA from RAM */
 #define DMA2_OFF    0x0D0000u        /* written by the DMA from DDR */
-#define EVICT_OFF   0x100000u        /* read only, to evict the cache */
+#define EVICT_OFF   0x110000u        /* read only, to evict the cache; not a
+                                        * power of two: lines() must miss there */
 #define COPY        2048u
+#define DDR_BITS    28u              /* 256 MB */
+#define DDR_BYTES   (1u << DDR_BITS)
 
 #define RING_SIZE 4
 static volatile struct dma_desc ring[RING_SIZE] __attribute__((aligned(DMAENG_RING_ALIGN)));
@@ -82,6 +91,43 @@ static uint32_t evict(void)
         sum += DDR_W(EVICT_OFF + o);
     return sum;
 }
+
+static void lines(void)
+{
+    DDR_W(0) = 0xA0000000u;
+    for (uint32_t b = 2; b < DDR_BITS; b++)
+        DDR_W(1u << b) = 0xA0000000u | b;
+    evict();
+    uint32_t bad = DDR_W(0) != 0xA0000000u;
+    for (uint32_t b = 2; b < DDR_BITS; b++)
+        if (DDR_W(1u << b) != (0xA0000000u | b))
+            bad++;
+    check(bad == 0, "lines");
+    printf_("ddrtest: address lines 2-%u, %u bad\r\n", DDR_BITS - 1u, bad);
+}
+
+#ifdef DDRTEST_FULL
+/* every word: pattern(a), then its inverse (each bit both ways) */
+static void full(void)
+{
+    uint32_t bad = 0;
+    for (uint32_t inv = 0; inv < 2u; inv++) {
+        uint32_t x = inv ? 0xFFFFFFFFu : 0u;
+        uint32_t t0 = CYCLE;
+        for (uint32_t o = 0; o < DDR_BYTES; o += 4u)
+            DDR_W(o) = pattern(DDR_BASE + o) ^ x;
+        uint32_t t_wr = CYCLE - t0;
+        t0 = CYCLE;
+        for (uint32_t o = 0; o < DDR_BYTES; o += 4u)
+            if (DDR_W(o) != (pattern(DDR_BASE + o) ^ x))
+                bad++;
+        printf_("ddrtest: full %u MiB%s, write %u cycles, read %u cycles\r\n",
+                DDR_BYTES >> 20, inv ? " inverted" : "", t_wr, CYCLE - t0);
+    }
+    check(bad == 0, "full");
+    printf_("ddrtest: full, %u bad\r\n", bad);
+}
+#endif
 
 static void walk(void)
 {
@@ -196,10 +242,14 @@ int main(void)
         printf_("ddrtest: no DMA engine\r\n");
         return 1;
     }
+    lines();
     walk();
     bytes();
     conflict();
     dma_part();
+#ifdef DDRTEST_FULL
+    full();
+#endif
     check(BUSERR == 0, "buserr");
     evict();
     printf_("ddrtest: %u/%u ok\r\n", passed, total);

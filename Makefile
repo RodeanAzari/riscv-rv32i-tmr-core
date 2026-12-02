@@ -328,7 +328,13 @@ $(FW_BUILD)/apps/ddrtest.elf: sw/apps/ddrtest.c sw/lib/dma.c sw/lib/dma.h $(DMA_
 	@mkdir -p $(@D)
 	$(RISCV_PREFIX)gcc $(APP_CFLAGS) -I$(DMA_INC) -o $@ sw/app/crt0.S sw/lib/io.c sw/lib/dma.c $< -lgcc
 
-apps: $(FW_BUILD)/boot_ddr_sim.hex
+apps: $(FW_BUILD)/boot_ddr_sim.hex $(FW_BUILD)/apps/ddrtest_full.bin
+
+# The board's memory test: the same, plus every word of the 256 MB twice
+# (DDRTEST_FULL; ~45 s at 100 MHz, too slow to simulate).
+$(FW_BUILD)/apps/ddrtest_full.elf: sw/apps/ddrtest.c sw/lib/dma.c sw/lib/dma.h $(DMA_INC)/dmaeng_regs.h $(APP_DEPS)
+	@mkdir -p $(@D)
+	$(RISCV_PREFIX)gcc $(APP_CFLAGS) -DDDRTEST_FULL -I$(DMA_INC) -o $@ sw/app/crt0.S sw/lib/io.c sw/lib/dma.c $< -lgcc
 
 $(FW_BUILD)/boot_ddr_sim.hex: $(FW_BUILD)/boot.hex $(FW_BUILD)/apps/ddrtest.bin scripts/mkimage.py
 	python3 scripts/mkimage.py $(FW_BUILD)/boot.bin $(FW_BUILD)/apps/ddrtest.bin $@

@@ -1,0 +1,23 @@
+# ddrtest on the Arty A7-100T, the DDR build (make impl DDR=1: RV32IM, 384 KiB RAM, data cache, DDR3L via MIG at ui_clk 81.25 MHz), core 100 MHz, bitstream from 9989c16, loaded with scripts/load.py's protocol, 2026-12-02
+ddrtest: DDR at 0x80000000
+ddrtest: address lines 2-27, 0 bad
+ddrtest: walk 128 KiB, 0 bad, write 546652 cycles, read 601619 cycles
+ddrtest: bytes 48 KiB, 0 bad
+ddrtest: conflict 64 rounds, 0 bad
+ddrtest: dma 3 copies of 2048 B, status ok, 0 bad
+ddrtest: 6/6 ok
+
+rv32i bootloader: send a program (scripts/load.py), or r to rerun the last one
+# ddrtest_full (DDRTEST_FULL: every word of the 256 MB, a pattern then its inverse), same bitstream and session
+ddrtest: DDR at 0x80000000
+ddrtest: address lines 2-27, 0 bad
+ddrtest: walk 128 KiB, 0 bad, write 546679 cycles, read 601608 cycles
+ddrtest: bytes 48 KiB, 0 bad
+ddrtest: conflict 64 rounds, 0 bad
+ddrtest: dma 3 copies of 2048 B, status ok, 0 bad
+ddrtest: full 256 MiB, write 1231854890 cycles, read 1258385677 cycles
+ddrtest: full 256 MiB inverted, write 1231854576 cycles, read 1258385699 cycles
+ddrtest: full, 0 bad
+ddrtest: 7/7 ok
+
+rv32i bootloader: send a program (scripts/load.py), or r to rerun the last one

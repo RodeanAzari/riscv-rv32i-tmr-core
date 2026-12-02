@@ -282,7 +282,7 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       into a zone block header, 24 bytes on RV32 against 40 on the host
       (measurements.md). Accepted by the user 2026-12-01: the model's
       frames are the board's reference.*
-- [ ] DDR3 through MIG on the AXI crossbar, a data cache on the core's data
+- [x] DDR3 through MIG on the AXI crossbar, a data cache on the core's data
       port (`MEM_WAIT`), verified in simulation against a memory model, cache
       properties proven. *User's calls 2026-12-01: the SoC stays at 100 MHz
       with its own async AXI bridge to MIG's clock (rtl/cdc FIFOs, proven
@@ -295,7 +295,8 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       *2026-12-02: board top built, 100 MHz met (+0.039 ns). The user's call:
       the cache's hit registered (one stall cycle per hit) rather than a
       slower SoC clock. RAM 384 KiB, so Doom builds at `-Os` (0.5% more
-      instructions per frame than `-O2`, frames identical).*
+      instructions per frame than `-O2`, frames identical). Board memory
+      test: `ddrtest_full`, all 256 MiB, 0 bad (measurements.md).*
 - [ ] QSPI flash reader; the WAD copied into DDR at boot
 - [ ] Frame streaming and the PC viewer, keys back over the UART
 - [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`

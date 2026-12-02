@@ -13,6 +13,9 @@ What matters and why:
     of the memory model once ddrtest has evicted the cache, so a cache that
     returned the right data but never wrote it back still fails;
   - the DMA engine reaches DDR through the same crossbar slave;
+  - every address line: a word at each power of two up to 128 MB, read back
+    from DDR after an eviction (the memory model is sparse, so 256 MB costs
+    nothing here);
   - the slave is a hard one: random stalls on every channel, writes
     committed only at B (a read that overtakes a write sees old data), B
     delayed, and axi_mem.py checks the AXI rules the cache and DMA must keep.
@@ -90,7 +93,7 @@ async def test_ddrtest(dut):
 
     summary = re.search(r"ddrtest: (\d+)/(\d+) ok", text)
     assert summary and summary[1] == summary[2], f"ddrtest failed:\n{text}"
-    assert int(summary[2]) == 5, "ddrtest ran a different number of checks than it has"
+    assert int(summary[2]) == 6, "ddrtest ran a different number of checks than it has"
     assert "FAIL" not in text
     assert not axi.errors, f"AXI rule broken: {axi.errors[:3]}"
 
