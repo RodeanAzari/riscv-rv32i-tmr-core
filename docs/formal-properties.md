@@ -522,7 +522,24 @@ reset.
 **Fix:** `dmem_we_o`/`dmem_wstrb_o` and `wb_rd_we_o` are ANDed with
 `!rst_i`. X1 now proves it.
 
-### 3. Data cache: a write-back's AW dropped when the slave takes W first (2026-12-01)
+### 3. Crossbar: a write's early W beats routed to the previous write's slave (2026-11-05)
+
+**Found by:** the crossbar's proof (`tb/formal/axi_xbar.sby`), X1, handshake
+stability on every output: a W VALID reached a slave and was withdrawn.
+
+**Cause:** W was routed from the AW handshake until that write's B. A master
+may start its next write's W beats before the next AW; until B closed the
+route they went to the slave still finishing the last write, which could
+have taken them as part of it and mixed two writes.
+
+**Why simulation missed it:** the cocotb masters always sent AW before W, so
+no W beat ever arrived before its AW.
+
+**Fix:** W is routed from AW until WLAST, never after
+(`rtl/bus/axi_xbar.sv`, `t_wvalid`); the cocotb masters now start writes
+early.
+
+### 4. Data cache: a write-back's AW dropped when the slave takes W first (2026-12-01)
 
 **Found by:** the data cache's proof (row 18), on its first unbounded run:
 A1, "AW held until AWREADY", failed.

@@ -57,7 +57,7 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **Accelerator** | A 16×16 INT8 weight-stationary systolic array, **two multiply-accumulates per DSP slice**: 256 MACs on 128 DSP48E1, 7,681 LUT, 104.5 MHz (array alone, out of context); bit-exact against a NumPy golden model written first, on 5,000 GEMMs at three array sizes. Not yet connected to the core (Phases G and H) |
 | **As a chip** | The core through LibreLane to GDSII on Sky130 (130 nm): 0.23 mm² die, 13,853 cells, **DRC and LVS clean**, timing met at all 9 corners at 35 ns, **31.7 MHz worst case** (slow silicon, 100 °C, 1.60 V), 50.6 MHz typical |
 | **Formal** | riscv-formal **46/46 checks**; the pipeline's hazard, forwarding, flush, reset and X-propagation properties proven by k-induction; every check shown reachable, and the consistency checks shown to fail on planted bugs |
-| **Bugs formal caught that simulation missed** | **2**, both of which would have broken the ASIC (below) |
+| **Bugs formal caught that simulation missed** | **4**: two in the core that would have broken the ASIC, two on the AXI bus (crossbar, data cache) (below) |
 | **UVM** | **205/205** functional coverage bins (100%); ~45,000 retirements per run compared with a C golden model, 0 mismatches |
 | **Simulation** | 320/320 cocotb tests, including the official `riscv-tests` suite (40/42; the 2 exclusions are explained) |
 | **Interactive** | A serial bootloader: programs load over the UART in a fraction of a second, no FPGA rebuild; seven interactive demos, one of them injecting faults into the running TMR core, and a tiny LLM telling stories on the core and the array |
@@ -137,7 +137,8 @@ Four independent layers, each catching what the others cannot.
   branch-flush correctness (B1/B2); no register-file structural hazard (SH1);
   nothing left over from power-up ever reaches committed state as X (XP,
   induction; XT, bounded with an undefined register file).
-- **Two bugs found that simulation missed:**
+- **Four bugs found that simulation missed**
+  ([log](docs/formal-properties.md#bugs-formal-found-that-simulation-missed)):
   1. **Yosys misreads a size cast.** `~XLEN'(2'b11)` was parsed with the `~`
      applied to the width, so jump targets were never masked. Verilator and
      Vivado read it correctly, so simulation and the FPGA were fine, but Yosys
@@ -147,6 +148,15 @@ Four independent layers, each catching what the others cannot.
      their power-up values during the reset cycle, and nothing gated the store
      port. Verilator and the FPGA both power flops up to zero, so it never
      showed; on an ASIC, flops power up random. Now proven impossible (X1).
+  3. **The crossbar routed a write's early data to the wrong slave** (Phase
+     G). W stayed routed until the write response, so a master's next write
+     could send its data, legally, before its address and have it land on the
+     previous write's slave. The test masters always sent the address first.
+  4. **The data cache could lose a write-back** (Doom finale). A memory that
+     takes a line's data before its address, which AXI allows, saw the
+     address withdrawn when the cache moved on to the refill, and the evicted
+     line never reached DDR. Random stalls almost never held the address back
+     for a whole line.
 
 **UVM** (`make uvm`, Vivado XSim): random programs from a constrained
 generator, a reactive memory responder, and a scoreboard that steps a C golden
