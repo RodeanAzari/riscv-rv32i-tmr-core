@@ -218,6 +218,16 @@ Only the facts that are not obvious from reading it:
   included), victim, its tag and dirty bit, with `ready_o` low; the next
   cycle answers from flops. One stall cycle per hit (`test_ddr`'s walk:
   +1 cycle per access, traffic unchanged); estimated ~8% on Doom.
+- **Doom on the RTL** (`make doom-sim`, `tb/verilator/doom_sim.cpp`): a
+  C++ Verilator bench, not cocotb (cocotb's Python DDR model ran ~2.5k
+  cycles/s; Doom's start-up alone is ~150 M cycles; this runs ~370k/s, ~7
+  min to frame 0, ~17 s a frame after). The RAM image is `jal x0, 0x1000`
+  at 0 and the image at 0x1000; UART 6.25 Mbaud, decoded in C++. DDR model:
+  AR/AW/W always ready, reads after a fixed latency then a beat a cycle,
+  writes land at B, WLAST checked per beat. `DOOM_OPT` defaults to `-Os`
+  (the board's RAM); a stamp rebuilds the firmware when it changes, and
+  `make doom-iss` writes `doom_iss.txt` at `-O2`, `doom_iss_os.txt` at
+  `-Os`. `make doom-cache-sweep` now runs `-Os` too (its report was `-O2`).
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz

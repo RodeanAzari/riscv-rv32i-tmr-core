@@ -492,8 +492,16 @@ $(DOOM_DIR)/doom_host: sw/doom/dg_host.c sw/doom/dg_frame.c sw/doom/dg_frame.h $
 # and read-only data in block RAM, the rest in DDR (sw/doom/link.ld).
 DOOM_FW_SRCS := sw/doom/crt0.S sw/doom/dg_soc.c sw/doom/dg_frame.c sw/doom/syscalls.c
 DOOM_FW_DEPS := $(DOOM_FW_SRCS) sw/doom/dg_frame.h sw/doom/doom_soc.h sw/doom/link.ld sw/lib/soc.h
-DOOM_OPT     ?= -O2
-$(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS)
+# -Os: the board's 384 KiB of RAM (make impl DDR=1) holds -Os's image, not
+# -O2's (measurements.md, Doom on the ISA model). The stamp rebuilds the
+# firmware when DOOM_OPT changes; each level has its own make doom-iss report.
+DOOM_OPT     ?= -Os
+DOOM_REPORT  := docs/reports/doom_iss$(if $(filter -O2,$(DOOM_OPT)),,_$(shell echo $(DOOM_OPT) | tr -d - | tr A-Z a-z)).txt
+.PHONY: FORCE
+$(DOOM_DIR)/opt.stamp: FORCE
+	@mkdir -p $(@D)
+	@echo '$(DOOM_OPT)' | cmp -s - $@ || echo '$(DOOM_OPT)' > $@
+$(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
 	@mkdir -p $(@D)
 	$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 $(DOOM_OPT) -w $(DOOM_DEFS) \
 		-ffunction-sections -fdata-sections -static -nostartfiles --specs=nano.specs \
@@ -529,8 +537,47 @@ doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad $(DOOM
 	  cat $(DOOM_DIR)/iss_stats.txt; grep '^timed' $(DOOM_DIR)/iss_frames.txt; echo; \
 	  echo "frames differing from make doom-host's:"; \
 	  diff $(DOOM_DIR)/host_frames.txt $(DOOM_DIR)/iss_frames.txt | grep '^< frame' | cut -d' ' -f3 | tr '\n' ' '; \
-	  echo ) > docs/reports/doom_iss.txt
-	cat docs/reports/doom_iss.txt
+	  echo ) > $(DOOM_REPORT)
+	cat $(DOOM_REPORT)
+
+# Doom on the RTL (tb/verilator/doom_sim.cpp): the SoC as the board's DDR
+# build makes it, a DDR model beside it on its own clock, the WAD in DDR,
+# the first DOOM_SIM_FRAMES frames compared with make doom-iss's (the board's
+# reference; same DOOM_OPT). The RAM's image: a jump to 0x1000 at the reset
+# vector (jal x0, 0x1000), then Doom's image, as the bootloader leaves it.
+# UART at 6.25 Mbaud (16 clocks a bit) so the console costs little.
+DOOM_SIM_FRAMES ?= 10
+DOOM_SIM_DIR    := $(DOOM_DIR)/vsim
+DOOM_SIM_GEN    := -GDDR_EN=1 -GACCEL_EN=0 -GM_EXT=1 -GRAM_WORDS=98304 \
+                   -GCLK_HZ=100000000 -GBAUD=6250000 \
+                   -GINIT_FILE='"$(abspath $(DOOM_DIR)/doom_sim.hex)"'
+
+$(DOOM_DIR)/doom_sim.hex: $(DOOM_DIR)/doom.bin scripts/bin2hex.py
+	python3 -c "import sys; d = open(sys.argv[1], 'rb').read(); \
+		open(sys.argv[2], 'wb').write((0x106F).to_bytes(4, 'little') + bytes(4092) + d)" \
+		$< $(DOOM_DIR)/doom_sim.bin
+	python3 scripts/bin2hex.py $(DOOM_DIR)/doom_sim.bin $@
+
+$(DOOM_SIM_DIR)/doom_sim: tb/verilator/doom_sim.cpp $(RTL)
+	@mkdir -p $(DOOM_SIM_DIR)
+	verilator --cc --exe --build -O3 -Wno-fatal -Wno-lint -Wno-style --top-module soc \
+		$(DOOM_SIM_GEN) -CFLAGS "-O2 -std=c++17 -DUART_CLKS_PER_BIT=16" \
+		--Mdir $(DOOM_SIM_DIR) -o doom_sim $(RTL) tb/verilator/doom_sim.cpp \
+		> $(DOOM_SIM_DIR)/build.log 2>&1 || { tail -30 $(DOOM_SIM_DIR)/build.log; exit 1; }
+
+.PHONY: doom-sim
+doom-sim: $(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/doom_sim.hex $(DOOM_DIR)/doom1.wad
+	$(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/doom1.wad $(DOOM_SIM_FRAMES) \
+		> $(DOOM_DIR)/sim_out.txt 2> $(DOOM_DIR)/sim_stats.txt; \
+	rc=$$?; cat $(DOOM_DIR)/sim_stats.txt; test $$rc -eq 0
+	grep -a '^frame' $(DOOM_DIR)/sim_out.txt > $(DOOM_DIR)/sim_frames.txt
+	head -n $(DOOM_SIM_FRAMES) $(DOOM_DIR)/iss_frames.txt | diff - $(DOOM_DIR)/sim_frames.txt
+	( echo "make doom-sim, $$(date +%F): Doom's firmware ($(DOOM_OPT)) on the RTL SoC in Verilator"; \
+	  echo "(soc.sv as make impl DDR=1 builds it; DDR a model, tb/verilator/doom_sim.cpp): its"; \
+	  echo "first $(DOOM_SIM_FRAMES) frames equal make doom-iss's. Cycles are the core's against"; \
+	  echo "a DDR model (fixed read latency), not MIG: not the board's."; echo; \
+	  cat $(DOOM_DIR)/sim_stats.txt ) > docs/reports/doom_sim.txt
+	@echo "doom-sim: $(DOOM_SIM_FRAMES) frames equal to the ISA model's"
 
 # The data cache's shape, chosen from Doom's own accesses (buildplan section
 # 7, step 3): demo1 on the model with every DDR load and store fed to 54
