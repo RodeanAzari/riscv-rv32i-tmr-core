@@ -567,6 +567,7 @@ flash-wad: $(DOOM_DIR)/wad_flash.bin
 #                  about a packet in ten at full rate (scripts/doom_viewer.py)
 #   doom-play-win  the viewer on Windows: detaches the Arty from WSL first,
 #                  and keeps its own virtualenv under %LOCALAPPDATA%; no loss
+# VIEWER_ARGS: more viewer options (e.g. --scale 4).
 PORT ?= auto
 USBIPD    := "/mnt/c/Program Files/usbipd-win/usbipd.exe"
 WIN_VENV  := $$(cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')\rv32-doom-viewer
@@ -598,9 +599,9 @@ doom-board: $(DOOM_DIR)/doom.bin $(VIEWER_ENV)
 
 doom-play-win: $(DOOM_DIR)/doom_play.bin
 	-$(USBIPD) detach --hardware-id 0403:6010 2>/dev/null; sleep 3
-	cd /mnt/c && venv="$(WIN_VENV)"; \
-	cmd.exe /c "if not exist $$venv\Scripts\python.exe (py -3 -m venv $$venv && $$venv\Scripts\python.exe -m pip install -q -r $(WIN_REPO)\scripts\doom_viewer_requirements.txt)" && \
-	cmd.exe /c "$$venv\Scripts\python.exe $(WIN_REPO)\scripts\doom_viewer.py --port $(PORT) --load $(WIN_REPO)\sw\build\doom\doom_play.bin"
+	cd /mnt/c && venv="$(WIN_VENV)"; repo='$(WIN_REPO)'; \
+	cmd.exe /c "if not exist $$venv\Scripts\python.exe (py -3 -m venv $$venv && $$venv\Scripts\python.exe -m pip install -q -r $$repo\scripts\doom_viewer_requirements.txt)" && \
+	cmd.exe /c "$$venv\Scripts\python.exe $$repo\scripts\doom_viewer.py --port $(PORT) --load $$repo\sw\build\doom\doom_play.bin $(VIEWER_ARGS)"
 
 $(DOOM_DIR)/doom_iss: sw/doom/doom_iss.c sw/doom/doom_soc.h sw/lib/soc.h sw/model/rv32i_iss.c sw/model/rv32i_iss.h \
                       sw/doom/cache_model.c sw/doom/cache_model.h
