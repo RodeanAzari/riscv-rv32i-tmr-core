@@ -28,8 +28,14 @@ U = 10                                   # pixels per tile-grid unit
 CORE = "u_soc/g_cpu.u_core/"
 SOC_REST = [
     ("u_soc/u_ram/",            "#f0f0f0", "RAM (block RAM; 32 KiB, 384 KiB on the LLM build)"),
-    ("u_soc/u_uart_tx/",        "#ff3030", "UART transmitter"),
-    ("u_soc/u_uart_rx/",        "#ff9090", "UART receiver"),
+    (("u_soc/g_uart_tx.u_uart_tx/", "u_soc/g_uart_tx_fifo.u_uart_tx/"),
+                                "#ff3030", "UART transmitter (with its 32 KiB FIFO on the Doom build)"),
+    (("u_soc/g_uart_rx.u_uart_rx/", "u_soc/g_uart_rx_fifo.u_uart_rx/"),
+                                "#ff9090", "UART receiver"),
+    ("u_soc/g_ddr.u_dcache/",   "#ff70c0", "data cache, 32 KiB (Doom build)"),
+    ("u_soc/g_ddr.u_ddr_cdc/",  "#00ffc0", "DDR clock crossing (Doom build)"),
+    ("u_mig/",                  "#8080ff", "DDR3 controller, Xilinx MIG (Doom build)"),
+    ("u_soc/g_flash.u_flash/",  "#c0c000", "SPI flash master (Doom build)"),
     ("u_soc/u_accel/",          "#4060ff", "GEMM accelerator: 16x16 array, A/W/C buffers"),
     ("u_soc/u_dma/",            "#c08040", "DMA engine"),
     (("u_soc/u_xbar/", "u_soc/u_bridge/", "u_soc/u_reg_conv/", "u_soc/u_acc_conv/",

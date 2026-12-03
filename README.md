@@ -53,18 +53,21 @@ measurement conditions stated. Dashes mean not measured yet.
 
 [![Floorplan of the SoC on the FPGA](docs/img/floorplan_board_core.svg)](docs/img/floorplan_board_core.svg)
 
-*The whole SoC as placed and routed on the Artix-7, the build the tiny LLM
-runs on (Phase H): the GEMM accelerator (blue, its 16×16 array on the DSP
-columns), the DMA engine (brown) and the AXI crossbar, bridges and
-converters (teal), beside the RV32IM core (ALU orange, branch unit magenta,
-register file cyan, multiply/divide violet, the rest green), 384 KiB of
-block-RAM memory (white) and the UART (red), with the critical path in
-yellow. Generated from the routed design by `make floorplan`. Click to open
-it, or download it and open it in a browser to zoom in to individual LUTs
-and flip-flops (19.6 MB). Earlier floorplans: the single core from Phase D
+*The whole SoC as placed and routed on the Artix-7, the build Doom runs on
+(the finale): Xilinx's DDR3 controller (periwinkle, right), the 32 KiB data
+cache (pink), the DDR clock crossing (aquamarine), the DMA engine (brown) and
+the AXI crossbar and bridges (teal), beside the RV32IM core (ALU orange,
+branch unit magenta, register file cyan, multiply/divide violet, the rest
+green), 384 KiB of block-RAM memory (white), the UART with its 32 KiB FIFO
+(red) and the SPI flash master (olive), with the critical path in yellow.
+Generated from the routed design by `make floorplan`. Click to open it, or
+download it and open it in a browser to zoom in to individual LUTs and
+flip-flops (14.5 MB). Earlier floorplans: the single core from Phase D
 [here](docs/img/vivado/phase-d/floorplan_board_core.svg), the fault-tolerant
 TMR core from Phase E [here](docs/img/vivado/phase-e/floorplan_board_core.svg),
-the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
+the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg),
+the Phase H build the tiny LLM runs on, with the accelerator,
+[here](docs/img/vivado/phase-h/floorplan_board_core.svg).*
 
 ## At a glance
 
@@ -101,7 +104,7 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **2 — SoC** | F — Systolic array | **Done** (on its own; joined to the core in H) |
 | | G — DMA + AXI interconnect | **Done**, released as `soc-v1.0`: the DMA engine replays DMA-Engine's golden trace and runs on the SoC under software, through an AXI4 crossbar whose §6.2 properties are proven; software on the core runs GEMM jobs on the accelerator (the DMA fills its buffers) |
 | | H — Integration + DFT, ASIC run #2 | **Done**, released as `soc-v2.0` and `soc-v2.1`: the M extension, the array on its own clock (changed at runtime by the core), ASIC run #2 (the SoC on Sky130, timing met at all 9 corners), the SoC's scan chains (98.96% stuck-at coverage), the two written comparisons, and a tiny LLM on the board at 53.8 tokens/s, 2.41× with the array |
-| **Finale** | Doom | **Done: plays on the board**: DDR3 and a data cache, the WAD from flash, frames to a PC viewer, keys back; demo1 equal to the golden model on the board; 27.9 fps with M, 20.5 without |
+| **Finale** | Doom | **Done**, released as `soc-v3.0`: **plays on the board**: DDR3 and a data cache, the WAD from flash, frames to a PC viewer, keys back; demo1 equal to the golden model on the board; 27.9 fps with M, 20.5 without |
 
 Full scope and each phase's definition of done: [docs/buildplan.md](docs/buildplan.md).
 Trend tables and verification detail: [docs/measurements.md](docs/measurements.md); implementation notes and decisions: [docs/design-notes.md](docs/design-notes.md).
@@ -930,7 +933,7 @@ its reports are committed with the RTL that produced them.
 ## Used by
 
 This repository is the `soc` block other projects build on, consumed only at
-release tags (`soc-v1.0`, `soc-v2.0`, `soc-v2.1`; [CHANGELOG.md](CHANGELOG.md)).
+release tags (`soc-v1.0`, `soc-v2.0`, `soc-v2.1`, `soc-v3.0`; [CHANGELOG.md](CHANGELOG.md)).
 No project consumes a release yet; [Open SerDes Lab](https://github.com/RodeanAzari/serdes-lab)
 is cleared to build its adaptation firmware on `soc-v2.1` (the external
 register window it asked for), and two more projects can start from

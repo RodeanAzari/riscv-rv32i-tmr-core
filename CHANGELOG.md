@@ -3,6 +3,41 @@
 Releases of the `soc` block (owner P1, `~/fpga-coord/dependencies.toml`).
 Consume only at a tag, as a git submodule checked out at that tag.
 
+## soc-v3.0 (2026-12-03)
+
+The Doom finale: **DDR3 through Xilinx's MIG behind a data cache**, an SPI
+flash master and UART FIFOs; the SoC that plays Doom on the board. Every
+addition is a parameter, off by default: with them off the SoC is v2.1's
+(`ACCEL_EN` defaults on, as before).
+
+- **Release test** (dependencies.toml: "DDR3 (MIG) + cache: memory
+  regression passes on hardware"): on the board, the current bitstream
+  (`make impl DDR=1`), `ddrtest` 6/6 and `ddrtest_full` 7/7 (every word of
+  the 256 MiB, a pattern and its inverse, 0 bad); `make lint`; the full
+  regression and `make formal` in CI (the cache's proof `dcache.sby`, the
+  crossing's `axi_cdc.sby` included).
+- **Result:** all pass. On the same bitstream Doom's demo1 equals the golden
+  model frame for frame (5,065 frames) and runs at 27.92 fps (20.49 without
+  M); 100 MHz met, +0.108 ns.
+- **Evidence:** [docs/reports/release_soc-v3.0.txt](docs/reports/release_soc-v3.0.txt),
+  [docs/reports/summary_board_ddr.txt](docs/reports/summary_board_ddr.txt),
+  [docs/reports/doom_board.txt](docs/reports/doom_board.txt).
+
+**What consumers must change:** with every new parameter off, only tie the
+new inputs (`clk_ddr_i`, `ddr_arready_i`, `ddr_rdata_i`, `ddr_rresp_i`,
+`ddr_rlast_i`, `ddr_rvalid_i`, `ddr_awready_i`, `ddr_wready_i`,
+`ddr_bresp_i`, `ddr_bvalid_i`, `flash_miso_i`) to 0 and leave the new
+outputs open. Internal instance paths of the UART moved into generate
+blocks (`g_uart_tx.u_uart_tx`, `g_uart_rx.u_uart_rx`): anything that names
+them (constraints, scripts) must follow.
+
+| Parameter (default) | What it adds | Ports, registers |
+|---|---|---|
+| `DDR_EN` (0) | 256 MB at **0x8000_0000** behind a 32 KiB, 2-way, 64 B-line write-back data cache (`rtl/cache/dcache.sv`; one stall cycle per hit, the core held on a miss), a crossbar slave (the DMA reaches DDR too; no coherency: software evicts), then an async AXI4 clock crossing (`rtl/bus/axi_cdc.sv`) | `clk_ddr_i` and `ddr_*`: an AXI4 master on `clk_ddr_i` (MIG's ui_clk), 32-bit, 28-bit address, INCR bursts, no IDs; its side resets from `rst_i` |
+| `ACCEL_EN` (1) | With 0 the GEMM accelerator is left out (its windows answer DECERR, `wx_*` outputs 0): its block RAM goes elsewhere | — |
+| `FLASH_EN` (0), `FLASH_HALF` (2) | An SPI flash master at **0x1000_0020** (address bit 5 decoded only then; `rtl/periph/spi_flash.sv`), SCK = clk / (2 × `FLASH_HALF`) | `flash_sck_o`, `flash_cs_n_o`, `flash_mosi_o`, `flash_miso_i`; `FLASH` in `sw/lib/soc.h` |
+| `UART_TX_FIFO` (0), `UART_RX_FIFO` (0) | FIFOs of that many bytes (powers of two) on the UART; the registers keep their meaning (TX ready = room in the FIFO) | — |
+
 ## soc-v2.1 (2026-11-26)
 
 fpga-coord 0014 (P4): an **external AXI4-Lite slave window** for a consumer's

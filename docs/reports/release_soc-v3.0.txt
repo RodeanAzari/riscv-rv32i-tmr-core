@@ -1,0 +1,41 @@
+soc-v3.0 release test (dependencies.toml: "DDR3 (MIG) + cache: memory regression passes on hardware")
+date: 2026-12-03  RTL: doom d61010b (unchanged since; tag on the commit carrying this report)
+Verilator 5.050, Vivado 2025.2; board: Arty A7-100T, bitstream from make impl DDR=1 at d61010b
+
+make lint (all configs), rerun 2026-12-03: 0 warnings or errors
+
+CI on main (GitHub Actions; lint, the full regression in 4 shards, make formal),
+the last code commit before the tag (also green on 2cab273, run 47038013464):
+  run https://github.com/RodeanAzari/riscv-rv32i-tmr-core/actions/runs/47046352356  sha f7035ce  success
+  verilate (shard 4): success
+  verilate (shard 2): success
+  formal: success
+  verilate (shard 1): success
+  verilate (shard 3): success
+
+The memory regression on hardware, current bitstream (scripts/doom_viewer.py --load):
+ddrtest: DDR at 0x80000000
+ddrtest: address lines 2-27, 0 bad
+ddrtest: walk 128 KiB, 0 bad, write 546673 cycles, read 601590 cycles
+ddrtest: bytes 48 KiB, 0 bad
+ddrtest: conflict 64 rounds, 0 bad
+ddrtest: dma 3 copies of 2048 B, status ok, 0 bad
+ddrtest: 6/6 ok
+
+ddrtest: DDR at 0x80000000
+ddrtest: address lines 2-27, 0 bad
+ddrtest: walk 128 KiB, 0 bad, write 546616 cycles, read 601593 cycles
+ddrtest: bytes 48 KiB, 0 bad
+ddrtest: conflict 64 rounds, 0 bad
+ddrtest: dma 3 copies of 2048 B, status ok, 0 bad
+ddrtest: full 256 MiB, write 1231854439 cycles, read 1258385653 cycles
+ddrtest: full 256 MiB inverted, write 1231854902 cycles, read 1258385702 cycles
+ddrtest: full, 0 bad
+ddrtest: 7/7 ok
+
+Doom on the same bitstream (docs/reports/doom_board.txt, doom_fps_board.txt):
+5065 frames equal make doom-iss's, CRC for CRC, and its 'timed' line.
+with M:    bench: 5062 frames after frame 0 in 181302 ms at 100 MHz: 27.92 fps
+without M: bench: 5062 frames after frame 0 in 246927 ms at 100 MHz: 20.49 fps
+
+Board build: docs/reports/summary_board_ddr.txt (100 MHz met, +0.108 ns, 114 BRAM)
