@@ -623,6 +623,22 @@ accelerator on the core clock, built 2026-12-01 (`make impl M=1 LLM=1`, the
 | ![Timing summary, LLM build](docs/img/vivado/phase-h/timing.png) Timing: met at 100 MHz, WNS +0.062 ns (after a post-route `phys_opt_design`), WHS +0.024 ns, 41,681 endpoints | ![Power estimate, LLM build](docs/img/vivado/phase-h/power.png) Power: 0.998 W, Vivado's **vectorless estimate**, not a measurement; block RAM 31% of the dynamic part |
 | ![Utilization by hierarchy, LLM build](docs/img/vivado/phase-h/utilization.png) Utilization by module (slice LUTs): the multiply/divide unit 536 LUT and 4 DSP, the accelerator 9,648 LUT and 131 DSP, 135 of 240 DSP and 120 of 135 block-RAM tiles in all | |
 
+### Doom finale, the Doom build
+
+The build Doom runs on ([`doom/`](docs/img/vivado/doom/)): the RV32IM core,
+384 KiB of RAM, the 32 KiB data cache (pink), the DDR clock crossing (cyan
+green), Xilinx's MIG DDR3 controller (blue), the SPI flash master and the
+4 Mbaud UART with its FIFOs (red); no accelerator. Built 2026-12-02
+(`make impl DDR=1`, the `soc-v3.0` RTL), 100 MHz, WNS +0.108 ns. Its floorplan
+is the one at the top ([whole die](docs/img/vivado/doom/floorplan_board.svg)).
+
+| Placed and routed | Reports |
+|---|---|
+| ![Device view, Doom build](docs/img/vivado/doom/device.png) Device view: the MIG (blue) takes most of the right half, next to the DDR3 pins; the data cache (pink) lower left, the RAM (white) in the block-RAM columns, the core in the middle, the worst path selected (white) | ![Timing summary, Doom build](docs/img/vivado/doom/timing.png) Timing: met at 100 MHz, WNS +0.108 ns, WHS +0.021 ns, 27,348 endpoints |
+| ![One slice of the data cache](docs/img/vivado/doom/devicezoom.png) One slice of the data cache (`SLICE_X26Y44`, a SLICEL): the cache's LUTs and flip-flops (pink) beside a CARRY4, with routing | ![Power estimate, Doom build](docs/img/vivado/doom/power.png) Power: 1.151 W, Vivado's **vectorless estimate**, not a measurement; I/O 25% (the DDR3 pins), block RAM 20% and the MIG's MMCM/PLL/phasers 42% of the dynamic part |
+| ![Worst path on the device, Doom build](docs/img/vivado/doom/worstpathdevice.png) The worst setup path (yellow) on the die: 81% of its 9.3 ns is wiring, from the core up to a RAM tile at the top | ![Utilization by hierarchy, Doom build](docs/img/vivado/doom/utilization.png) Utilization by module (slice LUTs; the trend tables count LUT cells, 12,436): the MIG 5,862 LUT, the data cache 1,576 LUT and 9 block-RAM tiles, the clock crossing 158, the core 1,563 and 4 DSP, the RAM 96 tiles; 113 of 135 block-RAM tiles in all |
+| ![Worst path schematic, Doom build](docs/img/vivado/doom/worstpathschematic.png) The worst path, 7 levels: the writeback result (`mem_wb_result_reg[0]`) forwarded → the data address (one CARRY4) → the RAM-select decode → a block RAM's enable (`ENARDEN`) | |
+
 ## As a chip (Sky130)
 
 Run #1 of the ASIC flow: the bare core (one copy, no TMR) from RTL to GDSII
