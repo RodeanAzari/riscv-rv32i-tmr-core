@@ -84,7 +84,7 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **Bugs formal caught that simulation missed** | **4**: two in the core that would have broken the ASIC, two on the AXI bus (crossbar, data cache) (below) |
 | **UVM** | **205/205** functional coverage bins (100%); ~45,000 retirements per run compared with a C golden model, 0 mismatches |
 | **Simulation** | 320/320 cocotb tests, including the official `riscv-tests` suite (40/42; the 2 exclusions are explained) |
-| **Doom** | **Plays on the board**: RV32IM at 100 MHz, 256 MB DDR3 (Xilinx MIG) behind a 32 KiB 2-way data cache, the WAD from the SPI flash, frames streamed at 4 Mbaud to a PC viewer that sends the keys back; **18.6 fps** in motion (the serial line's limit), 26-28 still; demo1's **5,065 frames equal the golden model's** on the board. [Below](#doom) |
+| **Doom** | **Plays on the board**: RV32IM at 100 MHz, 256 MB DDR3 (Xilinx MIG) behind a 32 KiB 2-way data cache, the WAD from the SPI flash, frames streamed at 4 Mbaud to a PC viewer that sends the keys back; **18.6 fps** in motion (the serial line's limit), 26-28 still; the SoC itself runs the timedemo at **27.9 fps with M, 20.5 without (1.36×)**; demo1's **5,065 frames equal the golden model's** on the board. [Below](#doom) |
 | **Tiny LLM** | **Runs on the board**: llama2.c stories260K, INT8, **53.8 tokens/s** with the systolic array, 2.41× the core alone, every story equal to the golden model. [Below](#a-tiny-llm-telling-stories) |
 | **Interactive** | A serial bootloader: programs load over the UART in a fraction of a second, no FPGA rebuild; seven interactive demos, one of them injecting faults into the running TMR core, and a tiny LLM telling stories on the core and the array |
 | **CI** | Lint, simulation and formal on every push |
@@ -101,7 +101,7 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **2 — SoC** | F — Systolic array | **Done** (on its own; joined to the core in H) |
 | | G — DMA + AXI interconnect | **Done**, released as `soc-v1.0`: the DMA engine replays DMA-Engine's golden trace and runs on the SoC under software, through an AXI4 crossbar whose §6.2 properties are proven; software on the core runs GEMM jobs on the accelerator (the DMA fills its buffers) |
 | | H — Integration + DFT, ASIC run #2 | **Done**, released as `soc-v2.0` and `soc-v2.1`: the M extension, the array on its own clock (changed at runtime by the core), ASIC run #2 (the SoC on Sky130, timing met at all 9 corners), the SoC's scan chains (98.96% stuck-at coverage), the two written comparisons, and a tiny LLM on the board at 53.8 tokens/s, 2.41× with the array |
-| **Finale** | Doom | **Plays on the board** (branch `doom`): DDR3 and a data cache, the WAD from flash, frames to a PC viewer, keys back; demo1 equal to the golden model on the board. Left: frames per second with and without M |
+| **Finale** | Doom | **Done: plays on the board**: DDR3 and a data cache, the WAD from flash, frames to a PC viewer, keys back; demo1 equal to the golden model on the board; 27.9 fps with M, 20.5 without |
 
 Full scope and each phase's definition of done: [docs/buildplan.md](docs/buildplan.md).
 Trend tables and verification detail: [docs/measurements.md](docs/measurements.md); implementation notes and decisions: [docs/design-notes.md](docs/design-notes.md).
@@ -273,8 +273,9 @@ The TMR build includes the mismatch counter and the live injector.
 
 **M was first ruled out.** The original scope was RV32I only, and Stage 1
 (and every Stage 1 number above) is RV32I. M was added after Phase G for the
-two workloads this SoC is heading to, a tiny LLM and Doom, where every
-multiply in RV32I is a libgcc call. It is a parameter, `M_EXT`, **off by
+two workloads this SoC was heading to, a tiny LLM and Doom, where every
+multiply in RV32I is a libgcc call. On the board Doom runs 1.36× faster
+with it: 27.92 frames/s against 20.49 ([Doom](#doom)). It is a parameter, `M_EXT`, **off by
 default**, so the RV32I build and its results are unchanged: with `M_EXT = 0`
 synthesis gives the same cells and timing as before it existed. RV32I and
 RV32IM numbers are kept in separate rows and tables throughout.
@@ -532,7 +533,11 @@ on the C golden model; then on the RTL in Verilator; then **on the board,
 all 5,065 frames of demo1 equal the golden model's**, CRC for CRC
 ([`doom_board.txt`](docs/reports/doom_board.txt)). Playing, the line sets
 the pace: 18.6 frames/s in motion, 26-28 on still scenes
-([`doom_play_board.txt`](docs/reports/doom_play_board.txt)).
+([`doom_play_board.txt`](docs/reports/doom_play_board.txt)). The SoC
+itself, with nothing on the line per frame, runs the timedemo at **27.92
+frames/s with the M extension and 20.49 without: 1.36×**, the same game
+both ways (the RV32I build's frames equal the golden model's;
+[`doom_fps_board.txt`](docs/reports/doom_fps_board.txt)).
 
 ```
 make impl DDR=1 && make prog DDR=1     # needs make mig once
@@ -919,8 +924,8 @@ its reports are committed with the RTL that produced them.
   submodule `sw/dma-engine/`), then the M extension, the array on its own
   clock, the tiny LLM on the board, scan insertion and a second ASIC run of
   the whole SoC (Phase H).
-- **Doom: plays on the board** ([above](#doom)). Left: frames per second
-  with and without the M extension, measured the same way.
+- **Doom: done.** It plays on the board ([above](#doom)), 27.9 frames/s
+  with the M extension, 20.5 without.
 
 ## Used by
 

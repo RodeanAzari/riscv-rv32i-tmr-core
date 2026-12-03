@@ -1,0 +1,7 @@
+make doom-iss-rv32i, 2026-12-03: Doom's firmware (-Os) built -march=rv32i
+(no M: multiplies and divides in libgcc) on the C ISA model, -timedemo demo1 -vclock:
+all 5065 frames equal make doom-iss's (built with M).
+
+image: 371760 bytes
+doom_iss: exit(-1) after 34011142529 instructions
+doom_iss: 5065 frames; frames 1-5064: 6679419 instructions per frame on average, 9792654 at most

@@ -1,0 +1,16 @@
+make doom-fps, 2026-12-03: Doom's timedemo (-timedemo demo1, -Os) on the board,
+100 MHz (make impl DDR=1's bitstream: RV32IM core, 32 KiB data cache, DDR3), the real
+clock, no line per frame. 'bench:' times the frames after frame 0 with the cycle
+counter; 'timed' is Doom's own count, in 35 Hz tics (its fps field is empty:
+newlib-nano's printf has no floating point). The same game both ways: built
+for the CRC run, the two give equal frames (make doom-iss-rv32i); on the real clock
+each draws the same count, two fewer than -vclock's 5,065 (the screen wipes move
+with the clock). The core has M either way: RV32I code simply never uses it.
+
+with M (-march=rv32im, doom_bench.bin):
+timed 5026 gametics in 6353 realtics ( fps)
+bench: 5062 frames after frame 0 in 181302 ms at 100 MHz: 27.92 fps
+
+without M (-march=rv32i, doom_bench_rv32i.bin):
+timed 5026 gametics in 8652 realtics ( fps)
+bench: 5062 frames after frame 0 in 246927 ms at 100 MHz: 20.49 fps

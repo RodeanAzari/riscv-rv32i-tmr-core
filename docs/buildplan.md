@@ -307,13 +307,15 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       (`sw/doom/stream.h`, `scripts/doom_viewer.py`, `make doom-play-win`).
       The viewer belongs on Windows: through WSL's usbipd ~10% of packets
       lose bytes at full rate (measured; the viewer recovers, a frame each).*
-- [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`
+- [x] On the board: demo1's frames equal the ISA model's; `timedemo demo1`
       frames per second with and without M; a playable session on video
       *2026-12-02: demo1's 5,065 frames equal the model's on the board
       (`make doom-board`); played by script into E1M1, 18.6 fps in motion
       (link-bound), 26-28 static. The video: recorded by the user while
-      playing, at the top of the README (2026-12-03). Left: fps with and
-      without M.*
+      playing, at the top of the README (2026-12-03). `timedemo demo1` on
+      the board (`make doom-fps`, real clock, nothing per frame): 27.92 fps
+      with M, 20.49 without (1.36x); the RV32I build's frames equal the
+      reference (`make doom-iss-rv32i`). **The Doom finale is done.***
 
 ---
 

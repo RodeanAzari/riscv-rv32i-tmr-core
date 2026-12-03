@@ -516,6 +516,24 @@ $(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
 $(DOOM_DIR)/doom.bin: $(DOOM_DIR)/doom.elf
 	$(RISCV_PREFIX)objcopy -O binary $< $@
 
+# What M is worth to Doom (buildplan section 7): the same firmware without
+# it, -march=rv32i (every multiply and divide a libgcc call; the core still
+# has M, unused). doom_rv32i: the CRC build, for make doom-iss-rv32i (its
+# frames must equal the reference's). doom_bench / doom_bench_rv32i: the
+# timedemo on the real clock with no lines per frame (dg_soc.c DOOM_BENCH),
+# for make doom-fps on the board.
+DOOM_FW_CC = $(RISCV_PREFIX)gcc -mabi=ilp32 $(DOOM_OPT) -w $(DOOM_DEFS) \
+		-ffunction-sections -fdata-sections -static -nostartfiles --specs=nano.specs \
+		-Tsw/doom/link.ld -Wl,--gc-sections -I$(DOOM_SRC) -Isw/doom -Isw/lib
+$(DOOM_DIR)/doom_rv32i.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
+	$(DOOM_FW_CC) -march=rv32i -o $@ $(DOOM_SRCS) $(DOOM_FW_SRCS) -lm -lnosys -lgcc
+$(DOOM_DIR)/doom_bench.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
+	$(DOOM_FW_CC) -march=rv32im -DDOOM_BENCH -o $@ $(DOOM_SRCS) $(DOOM_FW_SRCS) -lm -lnosys -lgcc
+$(DOOM_DIR)/doom_bench_rv32i.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
+	$(DOOM_FW_CC) -march=rv32i -DDOOM_BENCH -o $@ $(DOOM_SRCS) $(DOOM_FW_SRCS) -lm -lnosys -lgcc
+$(DOOM_DIR)/doom_rv32i.bin $(DOOM_DIR)/doom_bench.bin $(DOOM_DIR)/doom_bench_rv32i.bin: $(DOOM_DIR)/%.bin: $(DOOM_DIR)/%.elf
+	$(RISCV_PREFIX)objcopy -O binary $< $@
+
 # The build to play (sw/doom/dg_play.c): the real clock, frames streamed to
 # scripts/doom_viewer.py, keys back (sw/doom/stream.h).
 # DOOM_PLAY_DEFS: extra -D options for experiments (e.g. -DSTREAM_KBPS=200).
@@ -597,6 +615,30 @@ doom-board: $(DOOM_DIR)/doom.bin $(VIEWER_ENV)
 	  grep -a -E '^wad|^timed' $(DOOM_DIR)/board_out.txt ) > docs/reports/doom_board.txt
 	cat docs/reports/doom_board.txt
 
+# Frames per second with and without M, on the board (buildplan section 7):
+# the timedemo on the real clock, nothing per frame on the line
+# (doom_bench.bin, RV32IM; doom_bench_rv32i.bin, RV32I, the same frames by
+# make doom-iss-rv32i), each its own run; report docs/reports/doom_fps_board.txt.
+.PHONY: doom-fps
+doom-fps: $(DOOM_DIR)/doom_bench.bin $(DOOM_DIR)/doom_bench_rv32i.bin $(VIEWER_ENV)
+	for b in doom_bench doom_bench_rv32i; do \
+	  $(VIEWER_PY) scripts/doom_viewer.py --port $(PORT) --load $(DOOM_DIR)/$$b.bin --headless --until bench: \
+	    > $(DOOM_DIR)/$$b.out 2>&1 || exit 1; \
+	  grep -q '^bench:' $(DOOM_DIR)/$$b.out || { tail $(DOOM_DIR)/$$b.out; exit 1; }; \
+	done
+	( echo "make doom-fps, $$(date +%F): Doom's timedemo (-timedemo demo1, $(DOOM_OPT)) on the board,"; \
+	  echo "100 MHz (make impl DDR=1's bitstream: RV32IM core, 32 KiB data cache, DDR3), the real"; \
+	  echo "clock, no line per frame. 'bench:' times the frames after frame 0 with the cycle"; \
+	  echo "counter; 'timed' is Doom's own count, in 35 Hz tics (its fps field is empty:"; \
+	  echo "newlib-nano's printf has no floating point). The same game both ways: built"; \
+	  echo "for the CRC run, the two give equal frames (make doom-iss-rv32i); on the real clock"; \
+	  echo "each draws the same count, two fewer than -vclock's 5,065 (the screen wipes move"; \
+	  echo "with the clock). The core has M either way: RV32I code simply never uses it."; echo; \
+	  echo "with M (-march=rv32im, doom_bench.bin):"; grep -a -E '^(bench|timed)' $(DOOM_DIR)/doom_bench.out; echo; \
+	  echo "without M (-march=rv32i, doom_bench_rv32i.bin):"; grep -a -E '^(bench|timed)' $(DOOM_DIR)/doom_bench_rv32i.out ) \
+	  > docs/reports/doom_fps_board.txt
+	cat docs/reports/doom_fps_board.txt
+
 doom-play-win: $(DOOM_DIR)/doom_play.bin
 	-$(USBIPD) detach --hardware-id 0403:6010 2>/dev/null; sleep 3
 	cd /mnt/c && venv="$(WIN_VENV)"; repo='$(WIN_REPO)'; \
@@ -631,6 +673,23 @@ doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/wad_flash.bin $(
 	  diff $(DOOM_DIR)/host_frames.txt $(DOOM_DIR)/iss_frames.txt | grep '^< frame' | cut -d' ' -f3 | tr '\n' ' '; \
 	  echo ) > $(DOOM_REPORT)
 	cat $(DOOM_REPORT)
+
+# The firmware without M (doom_rv32i.bin) on the model: its frames must
+# equal make doom-iss's (the reference, built with M), so the board's
+# frames per second with and without M (make doom-fps) compare the same
+# work. Reports instructions per frame without M.
+.PHONY: doom-iss-rv32i
+doom-iss-rv32i: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom_rv32i.bin $(DOOM_DIR)/wad_flash.bin
+	test -f $(DOOM_DIR)/iss_frames.txt || { echo "run make doom-iss first"; exit 1; }
+	$(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom_rv32i.bin $(DOOM_DIR)/wad_flash.bin \
+		2> $(DOOM_DIR)/iss_rv32i_stats.txt | grep -a -E '^frame|^timed' > $(DOOM_DIR)/iss_rv32i_frames.txt
+	diff $(DOOM_DIR)/iss_frames.txt $(DOOM_DIR)/iss_rv32i_frames.txt
+	( echo "make doom-iss-rv32i, $$(date +%F): Doom's firmware ($(DOOM_OPT)) built -march=rv32i"; \
+	  echo "(no M: multiplies and divides in libgcc) on the C ISA model, -timedemo demo1 -vclock:"; \
+	  echo "all $$(grep -c '^frame' $(DOOM_DIR)/iss_rv32i_frames.txt) frames equal make doom-iss's (built with M)."; echo; \
+	  echo "image: $$(stat -c %s $(DOOM_DIR)/doom_rv32i.bin) bytes"; \
+	  cat $(DOOM_DIR)/iss_rv32i_stats.txt ) > docs/reports/doom_iss_rv32i.txt
+	cat docs/reports/doom_iss_rv32i.txt
 
 # Doom on the RTL (tb/verilator/doom_sim.cpp): the SoC as the board's DDR
 # build makes it, a DDR model beside it on its own clock, the WAD in a flash model (copied
