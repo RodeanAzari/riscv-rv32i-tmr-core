@@ -311,7 +311,9 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       frames per second with and without M; a playable session on video
       *2026-12-02: demo1's 5,065 frames equal the model's on the board
       (`make doom-board`); played by script into E1M1, 18.6 fps in motion
-      (link-bound), 26-28 static. Left: fps with and without M, the video.*
+      (link-bound), 26-28 static. The video: recorded by the user while
+      playing, at the top of the README (2026-12-03). Left: fps with and
+      without M.*
 
 ---
 
