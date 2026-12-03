@@ -164,6 +164,19 @@ if {$ila} {
     implement_debug_core
 }
 
+if {$ddr} {
+    # The UART's TX FIFO (32 KiB) must be block RAM, and the flash's clock
+    # must reach STARTUPE2: a FIFO built from LUTs, or a trimmed SPI master,
+    # would still route and meet timing.
+    set fifo_bram [get_cells -hier -quiet -filter {PRIMITIVE_GROUP == BMEM && NAME =~ *g_uart_tx_fifo.u_uart_tx/u_fifo/*}]
+    if {[llength $fifo_bram] != 8} { error "the UART TX FIFO is in [llength $fifo_bram] block RAM tiles, not 8 (32K x 8)" }
+    puts "UART TX FIFO: [llength $fifo_bram] block RAM cells"
+    set sck_net [get_nets -of_objects [get_pins u_startup/USRCCLKO]]
+    if {[llength [get_cells -quiet -of_objects [get_pins -quiet -leaf -of_objects $sck_net -filter {DIRECTION == OUT}] -filter {IS_SEQUENTIAL}]] == 0} {
+        error "STARTUPE2's USRCCLKO is not driven by the SPI master's SCK register"
+    }
+}
+
 write_checkpoint -force [file join $rundir post_synth.dcp]
 
 opt_design
@@ -246,7 +259,7 @@ set fh [open [file join $reports summary$sfx.txt] w]
 foreach out [list stdout $fh] {
     puts $out ""
     if {$ddr} {
-        puts $out "=== arty_a7_ddr_top (RV32IM core + [expr {$ram_words * 4 / 1024}] KiB RAM + data cache + DDR3L via MIG + DMA + LED + UART, no accelerator), board-level, post-route ==="
+        puts $out "=== arty_a7_ddr_top (RV32IM core + [expr {$ram_words * 4 / 1024}] KiB RAM + data cache + DDR3L via MIG + DMA + LED + UART 4 Mbaud with FIFOs + SPI flash, no accelerator), board-level, post-route ==="
     } else {
     puts $out "=== arty_a7_top ([expr {$tmr ? "TMR core" : "core"}] + [expr {$ram_words * 4 / 1024}] KiB RAM + LED + UART[expr {$ila ? " + ILA" : ""}][expr {$ext ? " + external window (16-word regfile)" : ""}]), board-level, post-route ==="
     }

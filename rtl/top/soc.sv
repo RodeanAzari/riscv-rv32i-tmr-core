@@ -24,6 +24,15 @@
 //   0x1000_001C  ACLK     the array MMCM's DRP, RST and LOCKED
 //                            (rtl/periph/array_clk_ctl.sv; word stores
 //                            only); reads 0 without ARRAY_CDC
+//   0x1000_0020  FLASH    with FLASH_EN only (the Doom finale; address bit 5
+//                            then decoded too): the SPI flash master
+//                            (rtl/periph/spi_flash.sv)
+//                            W: bits [7:0] a byte to shift out, bit 8 =
+//                               chip select for it; dropped while busy
+//                               (word stores: a byte store repeats its byte
+//                               in every lane, bit 8 included)
+//                            R: bits [7:0] the bytes shifted in by the last
+//                               transfer, bit 8 = busy
 //   0x2000_0000  AXI      the AXI4-Lite region (Phase G): the DMA engine's
 //                            registers at 0x2000_0000-0x2000_0FFF (DMA-Engine's
 //                            map, rtl/bus/dmaeng.sv); the GEMM accelerator's
@@ -92,7 +101,18 @@ module soc #(
     // The GEMM accelerator. With 0 (the Doom build: its block RAM goes to
     // the image) its two slaves are left out, their windows answer DECERR,
     // and the wx_* outputs are 0.
-    parameter bit          ACCEL_EN  = 1'b1
+    parameter bit          ACCEL_EN  = 1'b1,
+    // The SPI flash master at 0x1000_0020 on the flash_* ports (Doom finale:
+    // the WAD). With 0 the outputs idle (deselected) and the input is unused.
+    parameter bit          FLASH_EN  = 1'b0,
+    parameter int unsigned FLASH_HALF = 2,     // spi_flash HALF: SCK = clk_i / 4
+    // UART FIFOs (Doom finale: frames out, keys in), bytes, powers of two;
+    // 0 = none, the one-byte uart_tx / uart_rx. With a TX FIFO, UART ST's TX
+    // ready means room in it (rtl/periph/uart_tx_fifo.sv); with an RX FIFO
+    // the receiver keeps UART_RX_FIFO + 2 bytes (rtl/periph/uart_rx_fifo.sv).
+    // The registers are the same either way.
+    parameter int unsigned UART_TX_FIFO = 0,
+    parameter int unsigned UART_RX_FIFO = 0
 ) (
     input  logic       clk_i,
     input  logic       rst_i,
@@ -120,6 +140,11 @@ module soc #(
     output logic [3:0] led_o,
     output logic       uart_tx_o,
     input  logic       uart_rx_i,
+    // the SPI flash (FLASH_EN), on clk_i
+    output logic       flash_sck_o,
+    output logic       flash_cs_n_o,
+    output logic       flash_mosi_o,
+    input  logic       flash_miso_i,
     // the external window (EXT_EN), an AXI4-Lite master on clk_i: the
     // address is the offset in the window. A slave may hold READY low as
     // long as it likes (the core waits); SLVERR or DECERR sets BUSERR.
@@ -370,8 +395,9 @@ module soc #(
   assign unused_addr_bits = ^{imem_addr[31:RAM_AW+2], imem_addr[1:0],
                               dmem_addr[27:RAM_AW+2], dmem_addr[1:0]};
 
-  logic io_sel, ram_sel, axi_sel, ddr_sel;
+  logic io_sel, ram_sel, axi_sel, ddr_sel, flash_sel;
   assign io_sel  = (dmem_addr[31:28] == REGION_IO);
+  assign flash_sel = FLASH_EN && dmem_addr[5];   // within the I/O region
   assign ram_sel = (dmem_addr[31:28] == REGION_RAM);
   assign axi_sel = (dmem_addr[31:28] == REGION_AXI);
   assign ddr_sel = DDR_EN && (dmem_addr[31:28] == REGION_DDR);
@@ -1297,41 +1323,102 @@ module soc #(
 
   // ---- I/O writes ----
   logic uart_ready;
-  assign io_we = dmem_we && io_sel && dmem_wstrb[0];
+  assign io_we = dmem_we && io_sel && dmem_wstrb[0] && !flash_sel;
 
   always_ff @(posedge clk_i) begin
     if (rst_i)                                   led_o <= '0;
     else if (io_we && (dmem_addr[4:2] == IO_LED)) led_o <= dmem_wdata[3:0];
   end
 
-  uart_tx #(
-      .CLK_HZ (CLK_HZ),
-      .BAUD   (BAUD)
-  ) u_uart_tx (
-      .clk_i   (clk_i),
-      .rst_i   (rst_i),
-      .data_i  (dmem_wdata[7:0]),
-      .valid_i (io_we && (dmem_addr[4:2] == IO_UART_TX)),
-      .ready_o (uart_ready),
-      .tx_o    (uart_tx_o)
-  );
+  if (UART_TX_FIFO > 0) begin : g_uart_tx_fifo
+    uart_tx_fifo #(
+        .CLK_HZ (CLK_HZ),
+        .BAUD   (BAUD),
+        .DEPTH  (UART_TX_FIFO)
+    ) u_uart_tx (
+        .clk_i   (clk_i),
+        .rst_i   (rst_i),
+        .data_i  (dmem_wdata[7:0]),
+        .valid_i (io_we && (dmem_addr[4:2] == IO_UART_TX)),
+        .ready_o (uart_ready),
+        .tx_o    (uart_tx_o)
+    );
+  end else begin : g_uart_tx
+    uart_tx #(
+        .CLK_HZ (CLK_HZ),
+        .BAUD   (BAUD)
+    ) u_uart_tx (
+        .clk_i   (clk_i),
+        .rst_i   (rst_i),
+        .data_i  (dmem_wdata[7:0]),
+        .valid_i (io_we && (dmem_addr[4:2] == IO_UART_TX)),
+        .ready_o (uart_ready),
+        .tx_o    (uart_tx_o)
+    );
+  end
 
   logic [7:0] rx_data;
   logic       rx_valid, rx_overrun, rx_frame_err;
 
-  uart_rx #(
-      .CLK_HZ (CLK_HZ),
-      .BAUD   (BAUD)
-  ) u_uart_rx (
-      .clk_i       (clk_i),
-      .rst_i       (rst_i),
-      .rx_i        (uart_rx_i),
-      .data_o      (rx_data),
-      .valid_o     (rx_valid),
-      .overrun_o   (rx_overrun),
-      .frame_err_o (rx_frame_err),
-      .ack_i       (io_we && (dmem_addr[4:2] == IO_UART_RX))
-  );
+  if (UART_RX_FIFO > 0) begin : g_uart_rx_fifo
+    uart_rx_fifo #(
+        .CLK_HZ (CLK_HZ),
+        .BAUD   (BAUD),
+        .DEPTH  (UART_RX_FIFO)
+    ) u_uart_rx (
+        .clk_i       (clk_i),
+        .rst_i       (rst_i),
+        .rx_i        (uart_rx_i),
+        .data_o      (rx_data),
+        .valid_o     (rx_valid),
+        .overrun_o   (rx_overrun),
+        .frame_err_o (rx_frame_err),
+        .ack_i       (io_we && (dmem_addr[4:2] == IO_UART_RX))
+    );
+  end else begin : g_uart_rx
+    uart_rx #(
+        .CLK_HZ (CLK_HZ),
+        .BAUD   (BAUD)
+    ) u_uart_rx (
+        .clk_i       (clk_i),
+        .rst_i       (rst_i),
+        .rx_i        (uart_rx_i),
+        .data_o      (rx_data),
+        .valid_o     (rx_valid),
+        .overrun_o   (rx_overrun),
+        .frame_err_o (rx_frame_err),
+        .ack_i       (io_we && (dmem_addr[4:2] == IO_UART_RX))
+    );
+  end
+
+  // ---- SPI flash ----
+  logic       flash_busy;
+  logic [7:0] flash_rdata;
+
+  if (FLASH_EN) begin : g_flash
+    spi_flash #(
+        .HALF (FLASH_HALF)
+    ) u_flash (
+        .clk_i   (clk_i),
+        .rst_i   (rst_i),
+        .data_i  (dmem_wdata[8:0]),
+        .valid_i (dmem_we && io_sel && dmem_wstrb[0] && flash_sel),
+        .busy_o  (flash_busy),
+        .rdata_o (flash_rdata),
+        .sck_o   (flash_sck_o),
+        .cs_n_o  (flash_cs_n_o),
+        .mosi_o  (flash_mosi_o),
+        .miso_i  (flash_miso_i)
+    );
+  end else begin : g_no_flash
+    assign flash_busy   = 1'b0;
+    assign flash_rdata  = '0;
+    assign flash_sck_o  = 1'b0;
+    assign flash_cs_n_o = 1'b1;
+    assign flash_mosi_o = 1'b0;
+    logic unused_flash;
+    assign unused_flash = flash_miso_i;
+  end
 
   // ---- cycle counter ----
   logic [31:0] cycle_q;
@@ -1358,7 +1445,8 @@ module soc #(
       io_rsel_q  <= io_sel;
       axi_rsel_q <= axi_sel;
       ddr_rsel_q <= ddr_sel;
-      case (dmem_addr[4:2])
+      if (flash_sel) io_rdata_q <= {23'b0, flash_busy, flash_rdata};
+      else case (dmem_addr[4:2])
         IO_LED:     io_rdata_q <= {28'b0, led_o};
         IO_UART_ST: io_rdata_q <= {28'b0, rx_frame_err, rx_overrun, rx_valid, uart_ready};
         IO_UART_RX: io_rdata_q <= {24'b0, rx_data};

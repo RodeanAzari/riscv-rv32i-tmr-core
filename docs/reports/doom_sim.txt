@@ -3,14 +3,14 @@ make doom-sim, 2026-12-02: Doom's firmware (-Os) on the RTL SoC in Verilator
 first 10 frames equal make doom-iss's. Cycles are the core's against
 a DDR model (fixed read latency), not MIG: not the board's.
 
-frame 0: 149567404 cycles (149567404 to here)
-frame 1: 6212372 cycles (155779776 to here)
-frame 2: 6272288 cycles (162052064 to here)
-frame 3: 6297291 cycles (168349355 to here)
-frame 4: 6321217 cycles (174670572 to here)
-frame 5: 6345931 cycles (181016503 to here)
-frame 6: 6365138 cycles (187381641 to here)
-frame 7: 6367238 cycles (193748879 to here)
-frame 8: 6359912 cycles (200108791 to here)
-frame 9: 6356046 cycles (206464837 to here)
-doom_sim: 10 frames in 206464837 core cycles
+frame 0: 353506527 cycles (353506527 to here)
+frame 1: 6209667 cycles (359716194 to here)
+frame 2: 6269663 cycles (365985857 to here)
+frame 3: 6294645 cycles (372280502 to here)
+frame 4: 6318563 cycles (378599065 to here)
+frame 5: 6343254 cycles (384942319 to here)
+frame 6: 6362520 cycles (391304839 to here)
+frame 7: 6364599 cycles (397669438 to here)
+frame 8: 6357257 cycles (404026695 to here)
+frame 9: 6353360 cycles (410380055 to here)
+doom_sim: 10 frames in 410380055 core cycles

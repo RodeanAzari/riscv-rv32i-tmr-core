@@ -297,10 +297,21 @@ Plan and definition of done (decided 2026-12-01; golden model first):
       slower SoC clock. RAM 384 KiB, so Doom builds at `-Os` (0.5% more
       instructions per frame than `-O2`, frames identical). Board memory
       test: `ddrtest_full`, all 256 MiB, 0 bad (measurements.md).*
-- [ ] QSPI flash reader; the WAD copied into DDR at boot
-- [ ] Frame streaming and the PC viewer, keys back over the UART
+- [x] QSPI flash reader; the WAD copied into DDR at boot
+      *2026-12-02: `rtl/periph/spi_flash.sv` (single-bit READ, SCK 25 MHz
+      through STARTUPE2); the image at flash 0x800000 (`make flash-wad`);
+      `sw/doom/flash_wad.c` copies and CRC-checks it, 2.05 s on the board.*
+- [x] Frame streaming and the PC viewer, keys back over the UART
+      *2026-12-02: UART FIFOs (32 KiB out, 16 B in) in the RTL; frames
+      coded in pixel pairs against the last one sent, low detail at start
+      (`sw/doom/stream.h`, `scripts/doom_viewer.py`, `make doom-play-win`).
+      The viewer belongs on Windows: through WSL's usbipd ~10% of packets
+      lose bytes at full rate (measured; the viewer recovers, a frame each).*
 - [ ] On the board: demo1's frames equal the ISA model's; `timedemo demo1`
       frames per second with and without M; a playable session on video
+      *2026-12-02: demo1's 5,065 frames equal the model's on the board
+      (`make doom-board`); played by script into E1M1, 18.6 fps in motion
+      (link-bound), 26-28 static. Left: fps with and without M, the video.*
 
 ---
 

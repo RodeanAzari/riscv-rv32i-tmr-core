@@ -21,6 +21,11 @@
                                         W: bits to flip in copy B's pc, once */
 #define BUSERR   REG(0x10000018u)    /* R: bit 0 = an AXI access failed (sticky)
                                         W: clears it */
+#define FLASH    REG(0x10000020u)    /* the SPI flash master (soc FLASH_EN builds only)
+                                        W: bits [7:0] a byte to send, FLASH_SEL
+                                           = chip select for it (word stores)
+                                        R: bits [7:0] the last bytes received,
+                                           FLASH_BUSY while sending */
 
 /* The AXI4-Lite region: loads and stores here wait for the bus. */
 #define DMA_BASE 0x20000000u         /* the DMA engine's registers (sw/lib/dma.h) */
@@ -33,6 +38,8 @@
 #define UART_RX_VALID 2u
 #define UART_RX_OVERRUN 4u
 #define UART_RX_FRAME_ERR 8u
+#define FLASH_SEL  0x100u
+#define FLASH_BUSY 0x100u
 
 /* RAM layout, shared with sw/boot/link.ld and sw/app/link.ld. The last words
  * below BOOT_END hold the last good image's length and CRC, so RESET can

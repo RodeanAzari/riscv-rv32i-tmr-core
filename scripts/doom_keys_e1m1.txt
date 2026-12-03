@@ -1,0 +1,28 @@
+# Keys for scripts/doom_viewer.py --script: from the title screen into E1M1
+# and a few steps of play, so a run on the board with no one at the keyboard
+# still shows the whole loop (keys in, the game reacting, frames out).
+# Seconds from the first frame, +key presses, -key releases (pygame names).
+3.0 +escape         # the main menu
+3.2 -escape
+4.0 +return         # New Game
+4.2 -return
+5.0 +return         # Knee-Deep in the Dead
+5.2 -return
+6.0 +return         # Hurt Me Plenty
+6.2 -return
+9.0 +up             # walk forward
+11.0 -up
+11.2 +left ctrl     # fire
+11.4 -left ctrl
+12.0 +right         # turn
+12.8 -right
+13.0 +left shift    # run forward
+13.0 +up
+15.0 -up
+15.0 -left shift
+15.5 +space         # open a door, if one is near
+15.7 -space
+16.0 +tab           # the map
+16.2 -tab
+18.0 +tab
+18.2 -tab

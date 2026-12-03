@@ -27,7 +27,18 @@
 // reset one ui_clk after MIG's own user-clock reset, as in its example
 // design; the SoC's crossing resets itself from the SoC's reset (soc.sv).
 //
-// MMCME2_BASE, BUFG and mig_ddr have lint stand-ins in tb/models/; Vivado
+// The flash: the board's 16 MB SPI flash, which holds the bitstream and,
+// after it, the WAD (sw/doom/doom_soc.h), read by soc.sv's SPI master
+// (FLASH_EN). Its clock pin is the FPGA's configuration clock, reachable
+// after configuration only through STARTUPE2 (USRCCLKO); the flash's
+// select and data pins are ordinary user pins. WP# and HOLD# (DQ2, DQ3) are
+// held high: single-bit reads only.
+//
+// The UART runs at 4 Mbaud (100 MHz / 25, exact; the USB-UART bridge's
+// 12 MHz / 3), for the frames Doom streams to the PC (buildplan section 7),
+// with FIFOs both ways (soc.sv UART_TX_FIFO, UART_RX_FIFO).
+//
+// MMCME2_BASE, BUFG, STARTUPE2 and mig_ddr have lint stand-ins in tb/models/; Vivado
 // uses the real ones. Simulation runs soc.sv against a memory model, not
 // this module.
 module arty_a7_ddr_top #(
@@ -45,6 +56,12 @@ module arty_a7_ddr_top #(
     output logic [3:0]  led_o,        // led[3:0], LD4-LD7
     output logic        uart_tx_o,    // uart_rxd_out, to the USB-UART bridge
     input  logic        uart_rx_i,    // uart_txd_in, from the USB-UART bridge
+    // the SPI flash (SCK through STARTUPE2)
+    output logic        qspi_cs,      // L13
+    output logic        qspi_dq0,     // K17, MOSI
+    input  logic        qspi_dq1,     // K18, MISO
+    output logic        qspi_dq2,     // L14, WP#
+    output logic        qspi_dq3,     // M14, HOLD#
     // the DDR3L (MT41K128M16), MIG's port names: its constraints place them
     output logic [13:0] ddr3_addr,
     output logic [2:0]  ddr3_ba,
@@ -64,6 +81,11 @@ module arty_a7_ddr_top #(
 );
 
   localparam int unsigned CLK_HZ   = 100_000_000;
+  localparam int unsigned BAUD     = 4_000_000;
+  // a frame's worth of the stream in flight while the next is drawn (8
+  // block RAM tiles); keys pressed between two reads of them
+  localparam int unsigned UART_TX_FIFO = 32768;
+  localparam int unsigned UART_RX_FIFO = 16;
   localparam int unsigned RST_HOLD = 4;
 
   // ---- clocks ----
@@ -95,6 +117,33 @@ module arty_a7_ddr_top #(
       .I (clk_ref_mmcm),
       .O (clk_ref)
   );
+
+  // ---- the flash's clock, out through the configuration clock pin ----
+  logic flash_sck;
+
+  assign qspi_dq2 = 1'b1;
+  assign qspi_dq3 = 1'b1;
+
+  /* verilator lint_off PINCONNECTEMPTY */
+  STARTUPE2 #(
+      .PROG_USR      ("FALSE"),
+      .SIM_CCLK_FREQ (0.0)
+  ) u_startup (
+      .CFGCLK    (),
+      .CFGMCLK   (),
+      .EOS       (),
+      .PREQ      (),
+      .CLK       (1'b0),
+      .GSR       (1'b0),
+      .GTS       (1'b0),
+      .KEYCLEARB (1'b1),
+      .PACK      (1'b0),
+      .USRCCLKO  (flash_sck),
+      .USRCCLKTS (1'b0),
+      .USRDONEO  (1'b1),
+      .USRDONETS (1'b1)
+  );
+  /* verilator lint_on PINCONNECTEMPTY */
 
   // ---- MIG ----
   logic        ui_clk, ui_clk_sync_rst, init_calib_complete, aresetn_q;
@@ -232,11 +281,15 @@ module arty_a7_ddr_top #(
 
   soc #(
       .CLK_HZ    (CLK_HZ),
+      .BAUD      (BAUD),
       .INIT_FILE (INIT_FILE),
       .M_EXT     (1'b1),
       .RAM_WORDS (RAM_WORDS),
       .DDR_EN    (1'b1),
-      .ACCEL_EN  (1'b0)
+      .ACCEL_EN  (1'b0),
+      .FLASH_EN  (1'b1),
+      .UART_TX_FIFO (UART_TX_FIFO),
+      .UART_RX_FIFO (UART_RX_FIFO)
   ) u_soc (
       .clk_i                   (clk),
       .rst_i                   (rst),
@@ -260,6 +313,10 @@ module arty_a7_ddr_top #(
       .led_o                   (led_o),
       .uart_tx_o               (uart_tx_o),
       .uart_rx_i               (uart_rx_i),
+      .flash_sck_o             (flash_sck),
+      .flash_cs_n_o            (qspi_cs),
+      .flash_mosi_o            (qspi_dq0),
+      .flash_miso_i            (qspi_dq1),
       .ext_awaddr_o            (ext_awaddr),
       .ext_awvalid_o           (ext_awvalid),
       .ext_awready_i           (1'b0),

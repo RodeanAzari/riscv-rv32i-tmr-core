@@ -2,13 +2,13 @@ make doom-iss, 2026-12-02: Doom's RV32IM firmware (-Os) on the C ISA
 model, -timedemo demo1 -vclock (sw/doom/dg_soc.c).
 
 section               size         addr
-.text               205840         4096
-.rodata             101176       209936
+.text               206548         4096
+.rodata             101336       210648
 .data                59712   2147483648
-.bss                240152   2147543360
-image (code, read-only data, .data's copy): 366728 bytes
+.bss                241176   2147543360
+image (code, read-only data, .data's copy): 367600 bytes
 
-doom_iss: exit(-1) after 29019569304 instructions
+doom_iss: exit(-1) after 29127641137 instructions
 doom_iss: 5065 frames; frames 1-5064: 5715975 instructions per frame on average, 6476539 at most
 timed 5026 gametics in 215 realtics ( fps)
 

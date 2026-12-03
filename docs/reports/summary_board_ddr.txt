@@ -1,22 +1,22 @@
 
-=== arty_a7_ddr_top (RV32IM core + 384 KiB RAM + data cache + DDR3L via MIG + DMA + LED + UART, no accelerator), board-level, post-route ===
+=== arty_a7_ddr_top (RV32IM core + 384 KiB RAM + data cache + DDR3L via MIG + DMA + LED + UART 4 Mbaud with FIFOs + SPI flash, no accelerator), board-level, post-route ===
 part            xc7a100tcsg324-1
 core clock      clk_mmcm, 10.000 ns (100.0 MHz), MMCM from 100 MHz
-WNS (core clk)  0.039 ns
-achieved period 9.961 ns
-Fmax (core clk) 100.4 MHz
-worst setup     0.039 ns (all clocks)
-worst hold      0.026 ns (all clocks)
+WNS (core clk)  0.108 ns
+achieved period 9.892 ns
+Fmax (core clk) 101.1 MHz
+worst setup     0.108 ns (all clocks)
+worst hold      0.021 ns (all clocks)
 DDR user clock  clk_pll_i, 12.308 ns, MIG's ui_clk (its PLL from the core clock)
-crossings       1524 timed paths between the clocks, 0 without an exception
+crossings       1521 timed paths between the clocks, 0 without an exception
 
 In-context: real pins, clock tree and BRAM paths. LED, UART and
 button I/O are false-pathed (constr/arty_a7.xdc). Fmax is what the
 core clock could be at this placement, not a measured run there.
 
-LUT      12423 /    63400  (19.59%)
-FF        7494 /   126800  ( 5.91%)
-BRAM       106 /      135  (78.52%)
+LUT      12436 /    63400  (19.62%)
+FF        7576 /   126800  ( 5.97%)
+BRAM       114 /      135  (84.44%)
 DSP          4 /      240  ( 1.67%)
-CARRY      414   (no device total)
+CARRY      430   (no device total)
 

@@ -1,0 +1,8 @@
+make doom-board, 2026-12-02: Doom's timedemo firmware (-Os, doom.bin) on the board
+(make impl DDR=1's bitstream, the WAD from flash), -timedemo demo1 -vclock: all
+5065 frames equal make doom-iss's, CRC for CRC, and its 'timed' line.
+446 s from opening the port to the last line (loading at 4 Mbaud,
+the WAD copy, start-up; each frame's CRC computed bit by bit and printed).
+
+wad: 4196020 bytes from flash, CRC 162b696a, 2052 ms
+timed 5026 gametics in 215 realtics ( fps)

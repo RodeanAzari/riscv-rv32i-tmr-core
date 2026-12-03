@@ -228,6 +228,37 @@ Only the facts that are not obvious from reading it:
   (the board's RAM); a stamp rebuilds the firmware when it changes, and
   `make doom-iss` writes `doom_iss.txt` at `-O2`, `doom_iss_os.txt` at
   `-Os`. `make doom-cache-sweep` now runs `-Os` too (its report was `-O2`).
+- **The WAD from flash** (Doom step 4, `rtl/periph/spi_flash.sv`, soc
+  `FLASH_EN`, register 0x1000_0020, decoded on address bit 5 only in that
+  build): a byte-wide mode-0 SPI master; software drives every command
+  (READ 0x03). SCK = clk / 4 (25 MHz) out through STARTUPE2 (its first
+  three clocks are lost after configuration: firmware sends a deselected
+  byte first); MISO sampled at the end of SCK's high phase, the latest
+  point, for STARTUPE2's clock-out delay. Pins false-pathed (the protocol
+  holds the margin). The image at flash 0x800000 is length, CRC-32, bytes
+  (`scripts/mkwad.py`, `make flash-wad`); `sw/doom/flash_wad.c` copies it
+  to DDR while the next byte shifts in, checks the CRC, ~2 s. The ISA
+  runner models the flash at the register, `doom_sim.cpp` at the pins.
+  The copy's 1 KiB CRC table moved the heap, which changed frames 1760 and
+  4518 of the model's reference (both in the list where Doom reads past a
+  column into a zone header, whose pointers moved): expected, regenerated.
+- **UART FIFOs** (soc `UART_TX_FIFO` / `UART_RX_FIFO`, 0 = the one-byte
+  units; the Doom build 32 KiB / 16 B): `uart_tx_fifo.sv` and
+  `uart_rx_fifo.sv` keep their units' ports and register meaning, around
+  `sync_fifo.sv` (registered read: block RAM when deep). The RX wrapper
+  acks `uart_rx` itself, so it latches `uart_rx`'s error flags on their
+  rising edge (a level latch re-set overrun after software cleared it,
+  caught by the overrun test). `test_uart_rx.py` runs against both.
+  UART at 4 Mbaud in the Doom build (100 MHz / 25 exact; FTDI 12 MHz / 3).
+- **Play** (`sw/doom/dg_play.c`, `stream.c/.h`, `scripts/doom_viewer.py`,
+  `make doom-play`): frames as packets (0xFF, type, 24-bit length,
+  payload, 16-bit sum), coded in pixel pairs against the last frame sent
+  (skip / equal-pair / literal runs); low detail at start halves a moving
+  frame (~23 KB in demo1-3 on the model). Keys a byte per event (bit 7
+  pressed), 0x00 asks for a whole frame (viewer start, bad sum). The
+  viewer runs in `sw/build/viewer-venv` (pygame-ce, pyserial; the system
+  Python has no GUI library). `--replay` decodes a recorded stream (the
+  ISA model runs `doom_play.bin`: no keys arrive, so it plays the demos).
 - **MIG** (`make mig`, `syn/mig_gen.tcl`): Digilent's Arty `.prj` kept as
   fetched (`syn/mig/`), three changes on a copy (name, AXI 32-bit, no sys
   clock buffer). ui_clk 81.25 MHz; sys clock 100 MHz and ref clock 200 MHz

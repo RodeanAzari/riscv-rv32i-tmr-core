@@ -7,11 +7,13 @@
  * cycle counter at CLK_HZ, read often enough (every frame reads it several
  * times) that a wrap of its 32 bits, every 43 s at 100 MHz, is counted.
  * On the ISA model (doom_iss.c) the cycle counter counts instructions.
+ * First, the WAD is copied from the flash into DDR (flash_wad.c).
  */
 #include <stdint.h>
 #include <stdio.h>
 
 #include "dg_frame.h"
+#include "flash_wad.h"
 #include "doomgeneric.h"
 #include "m_argv.h"
 #include "soc.h"
@@ -54,6 +56,8 @@ int main(void)
     static char *argv[] = {
         "doom", "-iwad", "doom1.wad", "-timedemo", "demo1", "-nosound", "-vclock", 0,
     };
+    if (wad_from_flash() != 0)
+        return 1;
     doomgeneric_Create(7, argv);
     for (;;)
         doomgeneric_Tick();

@@ -152,8 +152,10 @@ if {[llength [get_cells -quiet $core/u_core_a]]} {
 }
 lappend modules \
     u_soc/u_ram      {255 255 255}  "RAM (block RAM; 32 KiB, 384 KiB on the LLM build)" \
-    u_soc/u_uart_tx  {255   0   0}  "UART transmitter" \
-    u_soc/u_uart_rx  {255 144 144}  "UART receiver" \
+    u_soc/g_uart_tx.u_uart_tx  {255   0   0}  "UART transmitter (and FIFO, Doom build)" \
+    u_soc/g_uart_tx_fifo.u_uart_tx {255 0 0}  "" \
+    u_soc/g_uart_rx.u_uart_rx  {255 144 144}  "UART receiver (and FIFO, Doom build)" \
+    u_soc/g_uart_rx_fifo.u_uart_rx {255 144 144}  "" \
     u_soc/u_accel    { 64  96 255}  "GEMM accelerator: 16x16 array, A/W/C buffers" \
     u_soc/u_dma      {192 128  64}  "DMA engine" \
     u_soc/u_xbar     {  0 160 128}  "AXI: crossbar, core bridge, converters, DMA RAM port" \

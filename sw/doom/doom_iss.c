@@ -1,13 +1,16 @@
 /* Doom's RV32IM firmware on the project's C ISA model (sw/model/), standing
  * in for the SoC: the reference the board's frames must equal.
  *
- *   doom_iss [-cache <bytes>:<ways>:<line>[,...]] <doom.bin> <doom1.wad>
+ *   doom_iss [-cache <bytes>:<ways>:<line>[,...]] <doom.bin> <wad_flash.bin>
  *
  * The flat image loads at 0x1000 into model memory (block RAM); DDR is an
- * array behind the model's bus (sw/doom/doom_soc.h), with the WAD at
- * WAD_BASE. Of the I/O registers (sw/lib/soc.h): UART TX goes to stdout,
- * UART status always reads TX ready, CYCLE reads the instructions retired so
- * far (mod 2^32), LED writes are ignored. Any other access outside the two
+ * array behind the model's bus (sw/doom/doom_soc.h), empty, as the board's
+ * is to the firmware; the flash holds the WAD's image (scripts/mkwad.py) at
+ * FLASH_WAD, which the firmware copies into DDR. Of the I/O registers
+ * (sw/lib/soc.h): UART TX goes to stdout, UART status always reads TX
+ * ready, CYCLE reads the instructions retired so far (mod 2^32), LED writes
+ * are ignored, FLASH is the SPI master with a flash behind it, each byte
+ * sent at once (never busy; flash_xfer). Any other access outside the two
  * memories stops the run.
  *
  * At the end, on stderr: the instructions retired in all, and per frame
@@ -76,6 +79,34 @@ static void console(uint8_t c)
     }
 }
 
+/* The SPI flash, a byte per transfer: READ (0x03), a 24-bit address, then
+ * the bytes from it, wrapping at the end; chip select high ends a command.
+ * Other commands are ignored and read 0xFF, as do deselected bytes. */
+#define FLASH_BYTES (16u << 20)
+static uint8_t *flash;
+static uint32_t flash_rx = 0xFFu;
+
+static void flash_xfer(uint32_t v)
+{
+    static int state;                       /* 0 command, 1-3 address bytes, 4 data, 5 other */
+    static uint32_t addr;
+    uint8_t b = (uint8_t)v;
+    flash_rx = 0xFFu;
+    if (!(v & FLASH_SEL)) {
+        state = 0;
+        return;
+    }
+    if (state == 0)
+        state = b == 0x03u ? 1 : 5;
+    else if (state <= 3) {
+        addr = (state == 1 ? 0 : addr << 8) | b;
+        state++;
+    } else if (state == 4) {
+        flash_rx = flash[addr];
+        addr = (addr + 1) & (FLASH_BYTES - 1);
+    }
+}
+
 static int in_ddr(uint32_t a) { return a >= DDR_BASE && a - DDR_BASE < DDR_BYTES; }
 
 static int bus_rd(uint32_t a, uint32_t *w)
@@ -89,6 +120,8 @@ static int bus_rd(uint32_t a, uint32_t *w)
         *w = UART_TX_READY;
     else if (a == ADDR(CYCLE))
         *w = (uint32_t)instret;
+    else if (a == ADDR(FLASH))
+        *w = flash_rx;
     else if (a == ADDR(UART_TX) || a == ADDR(LED))
         *w = 0;
     else
@@ -108,6 +141,12 @@ static int bus_wr(uint32_t a, uint32_t w, uint32_t mask)
     if (a == ADDR(UART_TX)) {
         if (mask & 1)
             console((uint8_t)w);
+        return 0;
+    }
+    if (a == ADDR(FLASH)) {
+        if (mask != 0xFu)                   /* word stores only (soc.sv) */
+            return 1;
+        flash_xfer(w);
         return 0;
     }
     return a == ADDR(LED) ? 0 : 1;
@@ -171,12 +210,13 @@ int main(int argc, char **argv)
         argc -= 2;
     }
     if (argc != 3) {
-        fprintf(stderr, "usage: doom_iss [-cache <bytes>:<ways>:<line>[,...]] <doom.bin> <doom1.wad>\n");
+        fprintf(stderr, "usage: doom_iss [-cache <bytes>:<ways>:<line>[,...]] <doom.bin> <wad_flash.bin>\n");
         return 2;
     }
     ddr = calloc(DDR_BYTES, 1);
+    flash = malloc(FLASH_BYTES);
     uint8_t *img = calloc(RV_MEM_BYTES, 1);
-    if (!ddr || !img) {
+    if (!ddr || !flash || !img) {
         fprintf(stderr, "doom_iss: out of memory\n");
         return 2;
     }
@@ -188,9 +228,8 @@ int main(int argc, char **argv)
         memcpy(&w, img + i, 4);
         rv_mem_write32(LOAD_ADDR + (uint32_t)i, w);
     }
-    uint32_t wad_off = WAD_BASE - DDR_BASE;
-    uint32_t wad_len = (uint32_t)load(argv[2], ddr + wad_off + 4, DDR_BYTES - wad_off - 4);
-    memcpy(ddr + wad_off, &wad_len, 4);
+    memset(flash, 0xFF, FLASH_BYTES);       /* erased */
+    load(argv[2], flash + FLASH_WAD, FLASH_BYTES - FLASH_WAD);
 
     rv_set_m(1);
     rv_set_bus(bus_rd, bus_wr);

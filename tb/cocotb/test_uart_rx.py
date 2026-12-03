@@ -4,8 +4,14 @@ Run at the hardware's parameters (50 MHz, 115200 baud: 434 clocks a bit). The
 sender below is the model: an 8N1 frame drawn on rx_i bit by bit, with each
 bit edge placed at round(k * bit length) clocks, so a sender whose clock is a
 few percent off is drawn exactly, not approximated.
+
+Also run against uart_rx_fifo.sv (entry uart_rx_fifo), which has the same
+ports and promises the same behaviour with more buffer: UART_RX_KEEP bytes
+kept unread before an overrun (1 here), UART_RX_EXTRA cycles from the stop
+bit's middle to valid_o (its FIFO's).
 """
 
+import os
 import random
 
 import cocotb
@@ -14,6 +20,8 @@ from cocotb.triggers import FallingEdge, RisingEdge
 
 CLK_PERIOD_NS = 20          # 50 MHz
 CLKS_PER_BIT = 434          # round(50e6 / 115200)
+KEEP = int(os.environ.get("UART_RX_KEEP", "1"))
+EXTRA = 3 if KEEP > 1 else 0
 
 
 async def start(dut):
@@ -89,7 +97,7 @@ async def test_valid_rises_in_the_stop_bit(dut):
         await FallingEdge(dut.clk_i)
         clocks += 1
     # 9.5 bits to the stop bit's middle, plus the synchroniser's two flops.
-    assert abs(clocks - (9.5 * CLKS_PER_BIT + 2)) <= 3, f"valid after {clocks} clocks"
+    assert abs(clocks - (9.5 * CLKS_PER_BIT + 2 + EXTRA)) <= 3, f"valid after {clocks} clocks"
     await sender
 
 
@@ -157,13 +165,25 @@ async def test_glitch_ignored(dut):
 
 @cocotb.test()
 async def test_overrun_keeps_the_unread_byte(dut):
+    """KEEP bytes unread fill the buffer; the next is dropped and flagged; the kept ones stay."""
     await start(dut)
-    await send(dut, 0x11)
-    await send(dut, 0x22)
+    kept = [0x11 + 0x11 * i & 0xFF for i in range(KEEP)]
+    for b in kept:
+        await send(dut, b)
+        assert flags(dut)[1:] == (0, 0), "overrun before the buffer was full"
+    await send(dut, 0x5C)
     assert flags(dut) == (1, 1, 0)
-    assert dut.data_o.value == 0x11, "the unread byte was overwritten"
-    await ack(dut)
-    assert flags(dut) == (0, 0, 0), "ack did not clear overrun"
+    assert dut.data_o.value == kept[0], "the unread byte was overwritten"
+    got = []
+    for _ in range(KEEP):
+        got.append(int(dut.data_o.value))
+        await ack(dut)
+        if len(got) == 1:
+            assert flags(dut)[1:] == (0, 0), "ack did not clear overrun"
+        for _ in range(4):
+            await FallingEdge(dut.clk_i)
+    assert got == kept, f"kept bytes {got} != {kept}"
+    assert flags(dut) == (0, 0, 0), "a byte or a flag left after reading the kept ones"
     await send(dut, 0x33)
     assert flags(dut) == (1, 0, 0) and dut.data_o.value == 0x33
 

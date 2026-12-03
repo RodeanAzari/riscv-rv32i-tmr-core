@@ -3,15 +3,18 @@
 // 384 KiB of RAM; rtl/top/arty_a7_ddr_top.sv), checked frame by frame against
 // the ISA model's run (make doom-iss), which is the board's reference.
 //
-//   doom_sim <doom1.wad> <frames> [read latency]
+//   doom_sim <wad_flash.bin> <frames> [read latency]
 //
 // Built and run by make doom-sim. The RAM starts with the image (INIT_FILE,
 // Verilator -G): a jump to 0x1000 at the reset vector, Doom's image at
 // 0x1000, as the bootloader would leave it. Beside the SoC:
+//   - the SPI flash on the SoC's flash pins (FLASH_EN), 16 MB, erased but
+//     for the WAD's image (scripts/mkwad.py) at FLASH_WAD, which the
+//     firmware copies into DDR (sw/doom/flash_wad.c). Mode 0 and READ
+//     (0x03) only, as tb/cocotb/test_spi_flash.py's model, which checks the
+//     master's timing; this one checks that CS# moves with SCK low.
 //   - DDR: an AXI4 slave on its own clock at the board's ratio (MIG's ui_clk
-//     81.25 MHz to the core's 100), 256 MB, the WAD at WAD_BASE as the
-//     firmware expects it (sw/doom/doom_soc.h: its length, then its bytes).
-//     Reads answer after a fixed latency in ui_clk cycles, then a beat per
+//     81.25 MHz to the core's 100), 256 MB, zeros. Reads answer after a fixed latency in ui_clk cycles, then a beat per
 //     cycle; a write lands at its B. Every AXI rule the model relies on is
 //     checked, and a broken one stops the run. Its timing is a model's, not
 //     MIG's: cycle counts here are not the board's.
@@ -31,7 +34,8 @@
 #include "verilated.h"
 
 static const uint32_t DDR_BYTES   = 0x10000000u;
-static const uint32_t WAD_OFF     = 0x0F000000u;   // WAD_BASE - DDR_BASE
+static const uint32_t FLASH_BYTES = 16u << 20;
+static const uint32_t FLASH_WAD   = 0x00800000u;   // sw/doom/doom_soc.h
 static const uint64_t CORE_PS     = 10000;         // 100 MHz
 static const uint64_t DDR_PS      = 12308;         // 81.25 MHz
 static const uint64_t DDR_PHASE   = 3141;          // no fixed phase to the core clock
@@ -39,6 +43,7 @@ static const int      CLKS_PER_BIT = UART_CLKS_PER_BIT;   // from the Makefile, 
 static const uint64_t CYCLE_LIMIT = 4000000000ull;
 
 static std::vector<uint8_t> ddr(DDR_BYTES);
+static std::vector<uint8_t> flash(FLASH_BYTES, 0xFF);
 
 static void fail(const char *what, uint64_t cyc)
 {
@@ -51,7 +56,7 @@ struct Burst { uint32_t addr; uint32_t len; };
 int main(int argc, char **argv)
 {
     if (argc < 3) {
-        fprintf(stderr, "usage: doom_sim <doom1.wad> <frames> [read latency]\n");
+        fprintf(stderr, "usage: doom_sim <wad_flash.bin> <frames> [read latency]\n");
         return 2;
     }
     const unsigned want = (unsigned)strtoul(argv[2], nullptr, 0);
@@ -62,16 +67,14 @@ int main(int argc, char **argv)
     fseek(f, 0, SEEK_END);
     long wlen = ftell(f);
     fseek(f, 0, SEEK_SET);
-    if (wlen <= 0 || (uint64_t)wlen + 4 > DDR_BYTES - WAD_OFF) { fprintf(stderr, "bad WAD\n"); return 2; }
-    uint32_t n32 = (uint32_t)wlen;
-    memcpy(&ddr[WAD_OFF], &n32, 4);
-    if (fread(&ddr[WAD_OFF + 4], 1, (size_t)wlen, f) != (size_t)wlen) { perror("read WAD"); return 2; }
+    if (wlen <= 0 || (uint64_t)wlen > FLASH_BYTES - FLASH_WAD) { fprintf(stderr, "bad WAD image\n"); return 2; }
+    if (fread(&flash[FLASH_WAD], 1, (size_t)wlen, f) != (size_t)wlen) { perror("read WAD image"); return 2; }
     fclose(f);
 
     Verilated::commandArgs(argc, argv);
     Vsoc *top = new Vsoc;
     top->clk_i = 0; top->clk_ddr_i = 0; top->clk_array_i = 0;
-    top->rst_i = 1; top->uart_rx_i = 1; top->aclk_locked_i = 1;
+    top->rst_i = 1; top->uart_rx_i = 1; top->aclk_locked_i = 1; top->flash_miso_i = 1;
     top->drp_do_i = 0; top->drp_drdy_i = 0;
     for (int i = 0; i < 4; i++) top->wx_w_i[i] = 0;
     top->ext_awready_i = 0; top->ext_wready_i = 0; top->ext_bvalid_i = 0; top->ext_bresp_i = 0;
@@ -90,6 +93,10 @@ int main(int argc, char **argv)
     unsigned b_pending = 0;                          // write bursts landed, B owed
     bool rvalid = false, rlast = false, bvalid = false;
     uint32_t rdata = 0;
+
+    // SPI flash (core clock: its pins are the core's registers)
+    int f_sck = 0, f_cs_n = 1, f_state = 0, f_nbits = 0, f_abytes = 0, f_outbit = 7;
+    uint32_t f_shift = 0, f_addr = 0;
 
     // UART decoder (core clock)
     int u_state = 0, u_cnt = 0, u_bit = 0;
@@ -145,6 +152,27 @@ int main(int argc, char **argv)
                 if (cyc >= CYCLE_LIMIT) { fprintf(stderr, "doom_sim: cycle limit\n"); goto done; }
             }
             top->eval();
+            if (top->clk_i) {
+                // the flash: MOSI in on SCK's rise, MISO out after its fall
+                int sck = top->flash_sck_o, cs_n = top->flash_cs_n_o;
+                if (cs_n != f_cs_n && (sck || f_sck)) fail("flash CS# moved with SCK high", cyc);
+                if (cs_n) { f_state = 0; f_nbits = 0; }
+                else if (sck && !f_sck) {
+                    f_shift = (f_shift << 1 | top->flash_mosi_o) & 0xFF;
+                    if (++f_nbits == 8) {
+                        f_nbits = 0;
+                        if (f_state == 0) { f_state = f_shift == 0x03 ? 1 : 3; f_abytes = 0; f_addr = 0; }
+                        else if (f_state == 1) {
+                            f_addr = f_addr << 8 | f_shift;
+                            if (++f_abytes == 3) { f_state = 2; f_outbit = 7; f_addr &= FLASH_BYTES - 1; }
+                        }
+                    }
+                } else if (!sck && f_sck && f_state == 2) {
+                    top->flash_miso_i = flash[f_addr] >> f_outbit & 1;
+                    if (f_outbit-- == 0) { f_outbit = 7; f_addr = (f_addr + 1) & (FLASH_BYTES - 1); }
+                }
+                f_sck = sck; f_cs_n = cs_n;
+            }
             t_core += CORE_PS / 2;
         } else {
             // ---- DDR clock edge ----

@@ -102,6 +102,12 @@ module asic_top #(
       .led_o                   (led_o),
       .uart_tx_o               (uart_tx_o),
       .uart_rx_i               (uart_rx_i),
+      /* verilator lint_off PINCONNECTEMPTY */
+      .flash_sck_o             (),             // FLASH_EN is 0: idle
+      .flash_cs_n_o            (),
+      .flash_mosi_o            (),
+      /* verilator lint_on PINCONNECTEMPTY */
+      .flash_miso_i            (1'b0),
       .ext_awaddr_o            (n_ext_awaddr),
       .ext_awvalid_o           (n_ext_awvalid),
       .ext_awready_i           (1'b0),

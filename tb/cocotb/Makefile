@@ -88,6 +88,13 @@ TESTS ?= riscv_core:test_core,test_riscv_tests \
          cdc_reset_sync:test_cdc_reset_sync \
          uart_tx:test_uart_tx \
          uart_rx:test_uart_rx \
+         sync_fifo:test_sync_fifo \
+         sync_fifo_d2:test_sync_fifo \
+         uart_rx_fifo:test_uart_rx \
+         uart_tx_fifo:test_uart_tx_fifo \
+         spi_flash:test_spi_flash \
+         spi_flash_h1:test_spi_flash \
+         spi_flash_h3:test_spi_flash \
          systolic_pe:test_systolic_pe \
          systolic_pe_pair:test_systolic_pe_pair \
          systolic_array:test_systolic_array \
@@ -132,7 +139,8 @@ TESTS ?= riscv_core:test_core,test_riscv_tests \
          soc_llm:test_llm \
          soc_llm:test_llm_demo \
          soc_ext:test_ext \
-         soc_ddr:test_ddr
+         soc_ddr:test_ddr \
+         soc_fifo:test_boot
 
 # The SoC runs a firmware simulation image from sw/build/, built by `make fw`
 # and `make bench` (the regression below builds both first; a TEST_ONE run of
@@ -182,9 +190,20 @@ ifdef TEST_ONE
   # soc_ddr: the SoC with DDR behind the data cache (DDR_EN, the Doom
   # finale) and without the accelerator (ACCEL_EN = 0), as Doom's build;
   # test_ddr serves its ddr_* port from a memory model on a second clock.
+  # It has the board's flash master and UART FIFOs too (FLASH_EN,
+  # UART_TX_FIFO, UART_RX_FIFO; the flash's pins idle here).
   ifeq ($(TOPLEVEL),soc_ddr)
     TOPLEVEL            := soc
-    COMPILE_ARGS        += -GDDR_EN=1 -GACCEL_EN=0
+    COMPILE_ARGS        += -GDDR_EN=1 -GACCEL_EN=0 -GFLASH_EN=1 -GUART_TX_FIFO=32768 -GUART_RX_FIFO=16
+  endif
+  # soc_fifo: the plain SoC with the UART FIFOs (as the Doom build's, the
+  # RX FIFO small so the bootloader's noise fills it): test_boot sends its
+  # programs through the RX FIFO and reads every reply through the TX one.
+  FIFO_SUFFIX           :=
+  ifeq ($(TOPLEVEL),soc_fifo)
+    TOPLEVEL            := soc
+    FIFO_SUFFIX         := _fifo
+    COMPILE_ARGS        += -GUART_TX_FIFO=32768 -GUART_RX_FIFO=4
   endif
   ifneq ($(filter soc_m soc_tmr_m,$(TOPLEVEL)),)
     TOPLEVEL            := $(patsubst %_m,%,$(TOPLEVEL))
@@ -199,7 +218,7 @@ ifdef TEST_ONE
   endif
   ifeq ($(TOPLEVEL),soc)
     SOC_IMAGE           := $(if $(filter test_coremark,$(MODULE)),coremark$(M_SUFFIX)_sim,$(if $(filter test_boot,$(MODULE)),boot,$(if $(filter test_demo,$(MODULE)),boot_demo_sim,$(if $(filter test_dma,$(MODULE)),boot_dma_sim,$(if $(filter test_gemm,$(MODULE)),boot_gemm_sim,$(if $(filter test_llm,$(MODULE)),boot_llm_sim,$(if $(filter test_llm_demo,$(MODULE)),boot_llm_demo_sim,$(if $(filter test_ext,$(MODULE)),boot_ext_sim,$(if $(filter test_ddr,$(MODULE)),boot_ddr_sim,hello_sim)))))))))
-    BUILD_TAG           := soc_$(SOC_IMAGE)$(TMR_SUFFIX)$(if $(filter coremark%,$(SOC_IMAGE)),,$(M_SUFFIX))$(CDC_SUFFIX)
+    BUILD_TAG           := soc_$(SOC_IMAGE)$(TMR_SUFFIX)$(if $(filter coremark%,$(SOC_IMAGE)),,$(M_SUFFIX))$(CDC_SUFFIX)$(FIFO_SUFFIX)
     # The demo, DMA and GEMM tests run the UART at CLK/16: their output is
     # thousands of characters.
     ifneq ($(filter test_demo test_dma test_gemm test_llm test_llm_demo test_ext test_ddr,$(MODULE)),)
@@ -288,6 +307,33 @@ ifdef TEST_ONE
   # RAM's region), slave 1 at 0x2000_0000-0x2000_0FFF; the rest DECERR.
   ifeq ($(TOPLEVEL),axi_xbar)
     COMPILE_ARGS        += -GN=3 -GM=2 -GS_BASE=64\'h2000000000000000 -GS_MASK=64\'hFFFFF000F0000000
+  endif
+  # The UART FIFOs (Doom finale, step 4): sync_fifo at 16 and 2 entries;
+  # uart_rx_fifo runs uart_rx's own test with a 4-byte FIFO (6 bytes kept);
+  # uart_tx_fifo with 8 bytes, so the test fills it.
+  export SYNC_FIFO_DEPTH ?= 16
+  ifeq ($(TOPLEVEL),sync_fifo_d2)
+    TOPLEVEL            := sync_fifo
+    SYNC_FIFO_DEPTH     := 2
+  endif
+  ifeq ($(TOPLEVEL),sync_fifo)
+    COMPILE_ARGS        += -GDEPTH=$(SYNC_FIFO_DEPTH)
+  endif
+  export UART_RX_KEEP ?= 1
+  ifeq ($(TOPLEVEL),uart_rx_fifo)
+    COMPILE_ARGS        += -GDEPTH=4 -GCLK_HZ=50000000 -GBAUD=115200
+    UART_RX_KEEP        := 6
+  endif
+  ifeq ($(TOPLEVEL),uart_tx_fifo)
+    COMPILE_ARGS        += -GDEPTH=8 -GCLK_HZ=50000000 -GBAUD=115200
+  endif
+  # The SPI flash master (Doom finale, step 4): spi_flash at the board's
+  # HALF (SCK = clk / 4), _h1 and _h3 at the shortest and an odd half period.
+  export SPI_HALF ?= 2
+  ifneq ($(filter spi_flash_h%,$(TOPLEVEL)),)
+    SPI_HALF            := $(patsubst spi_flash_h%,%,$(TOPLEVEL))
+    TOPLEVEL            := spi_flash
+    COMPILE_ARGS        += -GHALF=$(SPI_HALF)
   endif
   # The data cache (Doom finale, step 3): dcache is the SoC's shape (32 KiB,
   # 2 ways, 64 B lines); _small is 1 KiB, 2 ways, 32 B lines (16 sets) and

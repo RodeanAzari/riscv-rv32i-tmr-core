@@ -483,6 +483,11 @@ $(DOOM_DIR)/doom1.wad:
 	echo "$(DOOM_WAD_MD5)  $@.tmp" | md5sum -c --quiet
 	mv $@.tmp $@
 
+# The WAD as the board's flash holds it (sw/doom/doom_soc.h): what the
+# firmware copies into DDR, on the board and on both simulations.
+$(DOOM_DIR)/wad_flash.bin: $(DOOM_DIR)/doom1.wad scripts/mkwad.py
+	python3 scripts/mkwad.py $< $@
+
 # Doom's own sources are compiled as they are, warnings off (-w): 1990s C.
 $(DOOM_DIR)/doom_host: sw/doom/dg_host.c sw/doom/dg_frame.c sw/doom/dg_frame.h $(DOOM_SRCS)
 	@mkdir -p $(@D)
@@ -490,8 +495,8 @@ $(DOOM_DIR)/doom_host: sw/doom/dg_host.c sw/doom/dg_frame.c sw/doom/dg_frame.h $
 
 # The firmware: newlib-nano (built for rv32i; Doom's own code uses M), code
 # and read-only data in block RAM, the rest in DDR (sw/doom/link.ld).
-DOOM_FW_SRCS := sw/doom/crt0.S sw/doom/dg_soc.c sw/doom/dg_frame.c sw/doom/syscalls.c
-DOOM_FW_DEPS := $(DOOM_FW_SRCS) sw/doom/dg_frame.h sw/doom/doom_soc.h sw/doom/link.ld sw/lib/soc.h
+DOOM_FW_SRCS := sw/doom/crt0.S sw/doom/dg_soc.c sw/doom/dg_frame.c sw/doom/syscalls.c sw/doom/flash_wad.c
+DOOM_FW_DEPS := $(DOOM_FW_SRCS) sw/doom/dg_frame.h sw/doom/doom_soc.h sw/doom/flash_wad.h sw/doom/link.ld sw/lib/soc.h
 # -Os: the board's 384 KiB of RAM (make impl DDR=1) holds -Os's image, not
 # -O2's (measurements.md, Doom on the ISA model). The stamp rebuilds the
 # firmware when DOOM_OPT changes; each level has its own make doom-iss report.
@@ -511,6 +516,92 @@ $(DOOM_DIR)/doom.elf: $(DOOM_FW_DEPS) $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
 $(DOOM_DIR)/doom.bin: $(DOOM_DIR)/doom.elf
 	$(RISCV_PREFIX)objcopy -O binary $< $@
 
+# The build to play (sw/doom/dg_play.c): the real clock, frames streamed to
+# scripts/doom_viewer.py, keys back (sw/doom/stream.h).
+# DOOM_PLAY_DEFS: extra -D options for experiments (e.g. -DSTREAM_KBPS=200).
+DOOM_PLAY_DEFS ?=
+DOOM_PLAY_SRCS := sw/doom/crt0.S sw/doom/dg_play.c sw/doom/syscalls.c sw/doom/flash_wad.c sw/doom/stream.c
+$(DOOM_DIR)/doom_play.elf: $(DOOM_PLAY_SRCS) sw/doom/stream.h sw/doom/doom_soc.h sw/doom/flash_wad.h \
+                           sw/doom/link.ld sw/lib/soc.h $(DOOM_SRCS) $(DOOM_DIR)/opt.stamp
+	@mkdir -p $(@D)
+	$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 $(DOOM_OPT) -w $(DOOM_DEFS) \
+		-ffunction-sections -fdata-sections -static -nostartfiles --specs=nano.specs \
+		-Tsw/doom/link.ld -Wl,--gc-sections -I$(DOOM_SRC) -Isw/doom -Isw/lib \
+		$(DOOM_PLAY_DEFS) -o $@ $(DOOM_SRCS) $(DOOM_PLAY_SRCS) -lm -lnosys -lgcc
+
+$(DOOM_DIR)/doom_play.bin: $(DOOM_DIR)/doom_play.elf
+	$(RISCV_PREFIX)objcopy -O binary $< $@
+
+# The frame code, natively: sw/doom/stream.c codes a run of test frames
+# (sw/doom/stream_check.c) and the viewer's decoder must give them back.
+# The viewer's virtualenv (pygame-ce, pyserial); a stamp marks it built
+# (its bin/python is a link to the system's, not a file to touch).
+VIEWER_PY  := sw/build/viewer-venv/bin/python
+VIEWER_ENV := sw/build/viewer-venv/.installed
+$(VIEWER_ENV): scripts/doom_viewer_requirements.txt
+	python3 -m venv sw/build/viewer-venv
+	sw/build/viewer-venv/bin/pip install -q -r $<
+	touch $@
+
+$(DOOM_DIR)/stream_check: sw/doom/stream_check.c sw/doom/stream.c sw/doom/stream.h
+	@mkdir -p $(@D)
+	cc -std=c11 -O2 -Wall -Wextra -Werror -Isw/doom -I$(DOOM_SRC) -o $@ sw/doom/stream_check.c sw/doom/stream.c
+
+.PHONY: doom-stream-check
+doom-stream-check: $(DOOM_DIR)/stream_check
+	$(DOOM_DIR)/stream_check $(DOOM_DIR)/stream_check.frames > $(DOOM_DIR)/stream_check.packets
+	python3 scripts/doom_viewer.py --check $(DOOM_DIR)/stream_check.packets $(DOOM_DIR)/stream_check.frames
+
+# Write the WAD's image into the board's flash at FLASH_WAD
+# (sw/doom/doom_soc.h), after the bitstream's space; the flash keeps it
+# through power-off, so once is enough. Needs the Arty attached to WSL.
+.PHONY: flash-wad
+flash-wad: $(DOOM_DIR)/wad_flash.bin
+	$(OSS_CAD_BIN)/openFPGALoader -b arty_a7_100t -f -o 0x800000 --verify $<
+
+# Play: the Doom build's bitstream on the board (make impl DDR=1, then
+# make prog DDR=1), the WAD in its flash (make flash-wad, once), then this
+# loads doom_play.bin through the bootloader and opens the viewer. PORT is
+# the Arty's serial port (auto: found by its USB ID).
+#   doom-play      the viewer in WSL (the Arty attached with usbipd): loses
+#                  about a packet in ten at full rate (scripts/doom_viewer.py)
+#   doom-play-win  the viewer on Windows: detaches the Arty from WSL first,
+#                  and keeps its own virtualenv under %LOCALAPPDATA%; no loss
+PORT ?= auto
+USBIPD    := "/mnt/c/Program Files/usbipd-win/usbipd.exe"
+WIN_VENV  := $$(cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')\rv32-doom-viewer
+WIN_REPO  := $(shell wslpath -w $(CURDIR) 2>/dev/null)
+.PHONY: doom-play doom-play-win
+doom-play: $(DOOM_DIR)/doom_play.bin $(VIEWER_ENV)
+	$(VIEWER_PY) scripts/doom_viewer.py --port $(PORT) --load $(DOOM_DIR)/doom_play.bin
+
+# demo1 on the board: the timedemo build (doom.bin, -vclock) loaded through
+# the bootloader, its 5,065 frame CRCs against make doom-iss's (the
+# reference), report docs/reports/doom_board.txt. A line a frame: WSL's
+# usbipd route is fine at this rate.
+.PHONY: doom-board
+doom-board: $(DOOM_DIR)/doom.bin $(VIEWER_ENV)
+	test -f $(DOOM_DIR)/iss_frames.txt || { echo "run make doom-iss first"; exit 1; }
+	start=$$(date +%s); \
+	$(VIEWER_PY) scripts/doom_viewer.py --port $(PORT) --load $(DOOM_DIR)/doom.bin --headless --until timed \
+		> $(DOOM_DIR)/board_out.txt 2>&1; \
+	echo $$(( $$(date +%s) - start )) > $(DOOM_DIR)/board_secs.txt
+	grep -a -E '^frame|^timed' $(DOOM_DIR)/board_out.txt > $(DOOM_DIR)/board_frames.txt
+	diff $(DOOM_DIR)/iss_frames.txt $(DOOM_DIR)/board_frames.txt
+	( echo "make doom-board, $$(date +%F): Doom's timedemo firmware ($(DOOM_OPT), doom.bin) on the board"; \
+	  echo "(make impl DDR=1's bitstream, the WAD from flash), -timedemo demo1 -vclock: all"; \
+	  echo "$$(grep -c '^frame' $(DOOM_DIR)/board_frames.txt) frames equal make doom-iss's, CRC for CRC, and its 'timed' line."; \
+	  echo "$$(cat $(DOOM_DIR)/board_secs.txt) s from opening the port to the last line (loading at 4 Mbaud,"; \
+	  echo "the WAD copy, start-up; each frame's CRC computed bit by bit and printed)."; echo; \
+	  grep -a -E '^wad|^timed' $(DOOM_DIR)/board_out.txt ) > docs/reports/doom_board.txt
+	cat docs/reports/doom_board.txt
+
+doom-play-win: $(DOOM_DIR)/doom_play.bin
+	-$(USBIPD) detach --hardware-id 0403:6010 2>/dev/null; sleep 3
+	cd /mnt/c && venv="$(WIN_VENV)"; \
+	cmd.exe /c "if not exist $$venv\Scripts\python.exe (py -3 -m venv $$venv && $$venv\Scripts\python.exe -m pip install -q -r $(WIN_REPO)\scripts\doom_viewer_requirements.txt)" && \
+	cmd.exe /c "$$venv\Scripts\python.exe $(WIN_REPO)\scripts\doom_viewer.py --port $(PORT) --load $(WIN_REPO)\sw\build\doom\doom_play.bin"
+
 $(DOOM_DIR)/doom_iss: sw/doom/doom_iss.c sw/doom/doom_soc.h sw/lib/soc.h sw/model/rv32i_iss.c sw/model/rv32i_iss.h \
                       sw/doom/cache_model.c sw/doom/cache_model.h
 	@mkdir -p $(@D)
@@ -526,8 +617,8 @@ $(DOOM_DIR)/cache_check: sw/doom/cache_check.c sw/doom/cache_model.c sw/doom/cac
 # a zone block's header (24 bytes on RV32, 40 on the host) into the next
 # block (sw/doom/syscalls.c): the report lists those frames, not a failure.
 .PHONY: doom-iss
-doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad $(DOOM_DIR)/host_frames.txt
-	$(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad \
+doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/wad_flash.bin $(DOOM_DIR)/host_frames.txt
+	$(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/wad_flash.bin \
 		2> $(DOOM_DIR)/iss_stats.txt | grep -a -E '^frame|^timed' > $(DOOM_DIR)/iss_frames.txt
 	grep -q '^timed 5026 gametics' $(DOOM_DIR)/iss_frames.txt
 	( echo "make doom-iss, $$(date +%F): Doom's RV32IM firmware ($(DOOM_OPT)) on the C ISA"; \
@@ -541,14 +632,17 @@ doom-iss: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad $(DOOM
 	cat $(DOOM_REPORT)
 
 # Doom on the RTL (tb/verilator/doom_sim.cpp): the SoC as the board's DDR
-# build makes it, a DDR model beside it on its own clock, the WAD in DDR,
+# build makes it, a DDR model beside it on its own clock, the WAD in a flash model (copied
+# into DDR by the firmware, the SPI master at the board's SCK, clk / 4),
 # the first DOOM_SIM_FRAMES frames compared with make doom-iss's (the board's
 # reference; same DOOM_OPT). The RAM's image: a jump to 0x1000 at the reset
 # vector (jal x0, 0x1000), then Doom's image, as the bootloader leaves it.
-# UART at 6.25 Mbaud (16 clocks a bit) so the console costs little.
+# UART at 6.25 Mbaud (16 clocks a bit) so the console costs little; its
+# FIFOs as the board's.
 DOOM_SIM_FRAMES ?= 10
 DOOM_SIM_DIR    := $(DOOM_DIR)/vsim
-DOOM_SIM_GEN    := -GDDR_EN=1 -GACCEL_EN=0 -GM_EXT=1 -GRAM_WORDS=98304 \
+DOOM_SIM_GEN    := -GDDR_EN=1 -GACCEL_EN=0 -GM_EXT=1 -GRAM_WORDS=98304 -GFLASH_EN=1 \
+                   -GUART_TX_FIFO=32768 -GUART_RX_FIFO=16 \
                    -GCLK_HZ=100000000 -GBAUD=6250000 \
                    -GINIT_FILE='"$(abspath $(DOOM_DIR)/doom_sim.hex)"'
 
@@ -566,8 +660,8 @@ $(DOOM_SIM_DIR)/doom_sim: tb/verilator/doom_sim.cpp $(RTL)
 		> $(DOOM_SIM_DIR)/build.log 2>&1 || { tail -30 $(DOOM_SIM_DIR)/build.log; exit 1; }
 
 .PHONY: doom-sim
-doom-sim: $(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/doom_sim.hex $(DOOM_DIR)/doom1.wad
-	$(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/doom1.wad $(DOOM_SIM_FRAMES) \
+doom-sim: $(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/doom_sim.hex $(DOOM_DIR)/wad_flash.bin
+	$(DOOM_SIM_DIR)/doom_sim $(DOOM_DIR)/wad_flash.bin $(DOOM_SIM_FRAMES) \
 		> $(DOOM_DIR)/sim_out.txt 2> $(DOOM_DIR)/sim_stats.txt; \
 	rc=$$?; cat $(DOOM_DIR)/sim_stats.txt; test $$rc -eq 0
 	grep -a '^frame' $(DOOM_DIR)/sim_out.txt > $(DOOM_DIR)/sim_frames.txt
@@ -587,12 +681,12 @@ DOOM_CACHE_SIZES := 4096 8192 16384 32768 65536 131072
 DOOM_CACHE_WAYS  := 1 2 4
 DOOM_CACHE_LINES := 16 32 64
 .PHONY: doom-cache-sweep
-doom-cache-sweep: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/cache_check $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad
+doom-cache-sweep: $(DOOM_DIR)/doom_iss $(DOOM_DIR)/cache_check $(DOOM_DIR)/doom.bin $(DOOM_DIR)/wad_flash.bin
 	$(DOOM_DIR)/cache_check
 	test -f $(DOOM_DIR)/iss_frames.txt || { echo "run make doom-iss first"; exit 1; }
 	for w in $(DOOM_CACHE_WAYS); do for l in $(DOOM_CACHE_LINES); do \
 	  list=$$(for b in $(DOOM_CACHE_SIZES); do printf '%s:%s:%s,' $$b $$w $$l; done); \
-	  $(DOOM_DIR)/doom_iss -cache $${list%,} $(DOOM_DIR)/doom.bin $(DOOM_DIR)/doom1.wad \
+	  $(DOOM_DIR)/doom_iss -cache $${list%,} $(DOOM_DIR)/doom.bin $(DOOM_DIR)/wad_flash.bin \
 	    2> $(DOOM_DIR)/sweep_$${w}_$${l}.txt | grep -a -E '^frame|^timed' > $(DOOM_DIR)/sweep_$${w}_$${l}.frames & \
 	done; done; wait
 	for f in $(DOOM_DIR)/sweep_*.frames; do cmp $$f $(DOOM_DIR)/iss_frames.txt || exit 1; done
@@ -865,7 +959,8 @@ uvm:
 # rtl/top/arty_a7_top.sv with the first-light firmware in its RAM. See
 # syn/impl_arty.tcl; reports land in docs/reports/*_board.*, the bitstream in
 # syn/build/board/.
-BIT := syn/build/board/arty_a7_top.bit
+# DDR=1: the Doom build's (rtl/top/arty_a7_ddr_top.sv), e.g. make prog DDR=1.
+BIT = syn/build/board/$(if $(filter 1,$(DDR)),arty_a7_ddr_top,arty_a7_top).bit
 
 .PHONY: impl prog ila
 # FW_IMAGE picks the program the bitstream's RAM holds: the bootloader by

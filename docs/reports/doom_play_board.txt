@@ -1,0 +1,46 @@
+Doom's play build on the board, 2026-12-02: bitstream from make impl DDR=1 (summary_board_ddr.txt),
+the WAD in flash (make flash-wad), sw/build/doom/doom_play.bin (sw/doom/dg_play.c) loaded at
+4 Mbaud, scripts/doom_viewer.py --headless --script scripts/doom_keys_e1m1.txt (title screen,
+menus, E1M1: walk, fire, turn, run, map). 'stream:' lines are the board's own, per 128 frames;
+'viewer:' the PC's. ms are wall-clock at 100 MHz.
+
+== 1. the viewer in WSL (usbipd), the first encoder (15-17 ms a frame to code)
+wad: 4196020 bytes from flash, CRC 162b696a, 2052 ms
+stream: 128 frames in 4308 ms, 29.7 fps; per frame: draw 18 ms, code 15 ms, send 0 ms, 469 bytes
+stream: 128 frames in 4468 ms, 28.6 fps; per frame: draw 19 ms, code 15 ms, send 0 ms, 257 bytes
+stream: 128 frames in 4466 ms, 28.6 fps; per frame: draw 19 ms, code 15 ms, send 0 ms, 254 bytes
+stream: 128 frames in 4466 ms, 28.6 fps; per frame: draw 19 ms, code 15 ms, send 0 ms, 256 bytes
+viewer: 700 frames in 35.3 s, 19.8 fps, 55 bad packets
+bad packets: 56 (the first stream: line was lost with them)
+
+== 2. where the bytes went (WSL): a raw capture with nothing but reads (25 s),
+   then each bad packet's next good header against its expected end
+   (negative: bytes missing, whole runs of them; +5000: none found in the 5,000
+   bytes searched, the next packet short too)
+good 362 bad 37
+at 2419 type K len 64666: next good header -6471 bytes from the expected end
+at 157419 type F len 51900: next good header +5000 bytes from the expected end
+at 294824 type F len 29421: next good header +5000 bytes from the expected end
+at 528199 type F len 25285: next good header +5000 bytes from the expected end
+at 602819 type F len 24312: next good header +5000 bytes from the expected end
+
+== 3. WSL, the average rate held down in the firmware (DOOM_PLAY_DEFS=-DSTREAM_KBPS=n), 300 frames
+300 kB/s: 13 bad packets; viewer: 300 frames in 18.9 s, 15.9 fps, 12 bad packets
+200 kB/s: 2 bad packets; viewer: 300 frames in 18.4 s, 16.3 fps, 1 bad packets
+
+== 4. the viewer on Windows (the FTDI's own driver, 1 MiB buffer), first encoder, twice
+stream: 128 frames in 5899 ms, 21.6 fps; per frame: draw 29 ms, code 15 ms, send 0 ms, 1020 bytes
+stream: 128 frames in 6583 ms, 19.4 fps; per frame: draw 25 ms, code 17 ms, send 8 ms, 11265 bytes
+stream: 128 frames in 6132 ms, 20.8 fps; per frame: draw 20 ms, code 17 ms, send 9 ms, 14032 bytes
+viewer: 500 frames in 21.1 s, 23.7 fps, 0 bad packets
+stream: 128 frames in 5900 ms, 21.6 fps; per frame: draw 29 ms, code 15 ms, send 0 ms, 1020 bytes
+stream: 128 frames in 6560 ms, 19.5 fps; per frame: draw 25 ms, code 17 ms, send 8 ms, 11227 bytes
+stream: 128 frames in 6128 ms, 20.8 fps; per frame: draw 20 ms, code 17 ms, send 9 ms, 13910 bytes
+viewer: 500 frames in 21.0 s, 23.8 fps, 0 bad packets
+
+== 5. Windows, the encoder with restrict and the reference updated in place
+wad: 4196020 bytes from flash, CRC 162b696a, 2052 ms
+stream: 128 frames in 4672 ms, 27.3 fps; per frame: draw 29 ms, code 6 ms, send 0 ms, 865 bytes
+stream: 128 frames in 4898 ms, 26.1 fps; per frame: draw 25 ms, code 7 ms, send 5 ms, 5498 bytes
+stream: 128 frames in 6863 ms, 18.6 fps; per frame: draw 25 ms, code 9 ms, send 18 ms, 18095 bytes
+viewer: 500 frames in 18.0 s, 27.8 fps, 0 bad packets
