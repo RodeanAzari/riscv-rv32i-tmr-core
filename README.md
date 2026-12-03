@@ -1,4 +1,26 @@
-# RISC-V RV32I SoC — Formally Verified, Fault-Tolerant, with an ML Accelerator
+# RISC-V RV32I SoC — Formally Verified, Fault-Tolerant, with an ML Accelerator — Runs Doom and a Tiny LLM
+
+**This CPU, written from scratch, plays Doom and runs a tiny LLM on an FPGA.**
+
+### Doom, played on the board
+
+https://github.com/user-attachments/assets/918cc2f3-e0a3-4e4b-9f2c-29a9330c3808
+
+*Doom (shareware, E1M1) on the RV32IM core at 100 MHz on the Arty A7-100T:
+the game data read from the board's flash into its 256 MB of DDR3, behind a
+data cache built for it; every frame drawn by the core and streamed over
+the USB serial line to a viewer on the PC, which sends the keys back. 18.6
+frames/s in motion, set by the 4 Mbaud line, 26-28 on still scenes. On the
+board, the whole of demo1, 5,065 frames, equals the golden model's frame
+for frame ([details](#doom)).*
+
+### A tiny LLM on the board
+
+https://github.com/user-attachments/assets/b35a6e24-5c7f-4cd5-b9ce-4ac0d4db1cdd
+
+*llama2.c's stories260K on the same core, the matrix products on the
+project's own 16×16 systolic array: 53.8 tokens/s, 2.41× the core alone,
+every story equal to the golden model word for word ([details](#a-tiny-llm-telling-stories)).*
 
 A 5-stage in-order RV32I CPU written from scratch in SystemVerilog, **formally
 verified, checked by a UVM environment against a golden model, and running on
@@ -21,7 +43,9 @@ board, fault-tolerant and taken to GDSII. **Stage 2 (Phases F–H) is done**
 (`soc-v2.0`, `soc-v2.1`): the accelerator, DMA and crossbar run on the board
 under software on the core, the whole SoC went through LibreLane with scan
 chains, and a tiny LLM tells stories on it at 53.8 tokens/s, 2.41× faster
-with the array than on the core alone.
+with the array than on the core alone. **And it plays Doom**: the finale
+after Stage 2 added DDR3 with a data cache, the game data from flash and
+frames streamed to a PC, and Doom runs on the board at 100 MHz.
 
 Every number below is transcribed from a report committed in
 [`docs/reports/`](docs/reports/), produced by a `make` target, with its
@@ -60,6 +84,8 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **Bugs formal caught that simulation missed** | **4**: two in the core that would have broken the ASIC, two on the AXI bus (crossbar, data cache) (below) |
 | **UVM** | **205/205** functional coverage bins (100%); ~45,000 retirements per run compared with a C golden model, 0 mismatches |
 | **Simulation** | 320/320 cocotb tests, including the official `riscv-tests` suite (40/42; the 2 exclusions are explained) |
+| **Doom** | **Plays on the board**: RV32IM at 100 MHz, 256 MB DDR3 (Xilinx MIG) behind a 32 KiB 2-way data cache, the WAD from the SPI flash, frames streamed at 4 Mbaud to a PC viewer that sends the keys back; **18.6 fps** in motion (the serial line's limit), 26-28 still; demo1's **5,065 frames equal the golden model's** on the board. [Below](#doom) |
+| **Tiny LLM** | **Runs on the board**: llama2.c stories260K, INT8, **53.8 tokens/s** with the systolic array, 2.41× the core alone, every story equal to the golden model. [Below](#a-tiny-llm-telling-stories) |
 | **Interactive** | A serial bootloader: programs load over the UART in a fraction of a second, no FPGA rebuild; seven interactive demos, one of them injecting faults into the running TMR core, and a tiny LLM telling stories on the core and the array |
 | **CI** | Lint, simulation and formal on every push |
 
@@ -75,6 +101,7 @@ the Phase G SoC [here](docs/img/vivado/phase-g/floorplan_board_core.svg).*
 | **2 — SoC** | F — Systolic array | **Done** (on its own; joined to the core in H) |
 | | G — DMA + AXI interconnect | **Done**, released as `soc-v1.0`: the DMA engine replays DMA-Engine's golden trace and runs on the SoC under software, through an AXI4 crossbar whose §6.2 properties are proven; software on the core runs GEMM jobs on the accelerator (the DMA fills its buffers) |
 | | H — Integration + DFT, ASIC run #2 | **Done**, released as `soc-v2.0` and `soc-v2.1`: the M extension, the array on its own clock (changed at runtime by the core), ASIC run #2 (the SoC on Sky130, timing met at all 9 corners), the SoC's scan chains (98.96% stuck-at coverage), the two written comparisons, and a tiny LLM on the board at 53.8 tokens/s, 2.41× with the array |
+| **Finale** | Doom | **Plays on the board** (branch `doom`): DDR3 and a data cache, the WAD from flash, frames to a PC viewer, keys back; demo1 equal to the golden model on the board. Left: frames per second with and without M |
 
 Full scope and each phase's definition of done: [docs/buildplan.md](docs/buildplan.md).
 Trend tables and verification detail: [docs/measurements.md](docs/measurements.md); implementation notes and decisions: [docs/design-notes.md](docs/design-notes.md).
@@ -439,9 +466,7 @@ the board. Board results, from
 
 ### A tiny LLM, telling stories
 
-https://github.com/user-attachments/assets/b35a6e24-5c7f-4cd5-b9ce-4ac0d4db1cdd
-
-*On the board, LLM build: a greedy story, random ones, three races of the
+*The video is [at the top](#a-tiny-llm-on-the-board). On the board, LLM build: a greedy story, random ones, three races of the
 core alone against the array (2.41× each), and a story moved from the array
 to the core partway through. Green text was computed with the array, yellow
 on the core alone. All nine stories match the golden model word for word
@@ -482,6 +507,38 @@ mommy. They saw a big, red ball behind a big t [context full: 64 tokens]
 Stories stop at the 64-token context the firmware keeps. Attention stays on
 the core, so the speedup is the matrix products' share, not the array's
 peak (measurements.md, "Tiny LLM on the board").
+
+### Doom
+
+Doom on the board (the video [at the top](#doom-played-on-the-board)): the
+finale after Phase H, built around doomgeneric. What the SoC needed, and
+got, on its own build (`rtl/top/arty_a7_ddr_top.sv`, 100 MHz met):
+
+- **Memory**: the Arty's 256 MB DDR3 through Xilinx's MIG, on its own clock
+  behind a clock crossing proven by formal, with a 32 KiB 2-way data cache
+  in front of the core (its shape chosen from Doom's own memory accesses on
+  a cache model first; its properties proven).
+- **The game data**: the shareware WAD in the board's SPI flash, copied into
+  DDR at start-up by an SPI master of its own, checked by CRC (2.05 s).
+- **Video and keys**: no monitor port, so each frame goes over the USB
+  serial line at 4 Mbaud, coded against the one before, to a small viewer
+  on the PC ([`scripts/doom_viewer.py`](scripts/doom_viewer.py)), which
+  sends the keys back. FIFOs in the UART let the core draw the next frame
+  while the last one is still on the line.
+- **Speed**: the M extension (Doom's fixed point multiplies constantly).
+
+Checked the same way as everything else: the firmware first played demo1
+on the C golden model; then on the RTL in Verilator; then **on the board,
+all 5,065 frames of demo1 equal the golden model's**, CRC for CRC
+([`doom_board.txt`](docs/reports/doom_board.txt)). Playing, the line sets
+the pace: 18.6 frames/s in motion, 26-28 on still scenes
+([`doom_play_board.txt`](docs/reports/doom_play_board.txt)).
+
+```
+make impl DDR=1 && make prog DDR=1     # needs make mig once
+make flash-wad                         # once: the WAD stays in flash
+make doom-play-win                     # the viewer on Windows
+```
 
 ## In Vivado
 
@@ -862,12 +919,8 @@ its reports are committed with the RTL that produced them.
   submodule `sw/dma-engine/`), then the M extension, the array on its own
   clock, the tiny LLM on the board, scan insertion and a second ASIC run of
   the whole SoC (Phase H).
-- **In progress: Doom.** Build what the SoC lacks to play Doom on the Arty:
-  DDR3 with a cache, the game data from flash, frames streamed to a PC over
-  the UART, with the M extension (now built), measured in frames per second.
-  So far, Doom's RV32IM firmware plays demo1 on the project's C ISA model
-  (`make doom-iss`): 5.69 M instructions per frame on average, a 407 KB image
-  for block RAM.
+- **Doom: plays on the board** ([above](#doom)). Left: frames per second
+  with and without the M extension, measured the same way.
 
 ## Used by
 
@@ -884,7 +937,7 @@ MIT; see [LICENSE](LICENSE). The submodules keep their own licenses:
 [riscv-tests](sw/riscv-tests), [riscv-formal](tb/formal/riscv-formal),
 [CoreMark](sw/coremark) (run and reporting rules in its README),
 [DMA-Engine](sw/dma-engine) and [doomgeneric](sw/doomgeneric) (GPL-2.0;
-the Doom finale, in progress). The shareware DOOM1.WAD is id Software's,
+the Doom finale). The shareware DOOM1.WAD is id Software's,
 fetched at build time and not committed. The tiny-LLM demo's weights and tokenizer
 (stories260K) are Andrej Karpathy's
 [tinyllamas](https://huggingface.co/karpathy/tinyllamas) (MIT), fetched at
